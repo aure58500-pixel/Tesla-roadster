@@ -18,9 +18,10 @@ const args = Object.fromEntries(
   }, []),
 );
 const URL = args.url ?? 'http://127.0.0.1:5173/';
-const from = Number(args.from ?? 0.764);
-const to = Number(args.to ?? 0.782);
-const step = Number(args.step ?? 0.001);
+// Film progress (the cut is at story 0.772 = film 0.808, see src/animations/film.ts).
+const from = Number(args.from ?? 0.8);
+const to = Number(args.to ?? 0.816);
+const step = Number(args.step ?? 0.002);
 const VIEWPORTS = {
   '1920x1080': { width: 1920, height: 1080 },
   '2560x1080': { width: 2560, height: 1080 },
@@ -85,7 +86,7 @@ for (const name of sizes) {
     });
     rows.push([p, uncovered]);
   }
-  const cut = Number(args.cut ?? 0.772); // P_CUT in src/animations/space.ts
+  const cut = Number(args.cut ?? 0.808); // P_CUT in src/animations/space.ts (film progress)
   const line = rows.map(([p, u]) => `${p.toFixed(3)}:${u === 0 ? '■' : (u * 100).toFixed(1) + '%'}`).join('  ');
   const atCut = rows.find(([p]) => Math.abs(p - cut) < step / 2);
   const ok = atCut && atCut[1] === 0;

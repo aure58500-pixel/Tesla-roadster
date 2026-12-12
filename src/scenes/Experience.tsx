@@ -13,7 +13,9 @@ import { CameraRig } from './CameraRig';
 import { Effects } from './Effects';
 import { SpeedLines } from './SpeedLines';
 import { Wordmark3D } from './logo/Wordmark3D';
-import { Blackbird } from './Blackbird';
+import { TrafficVehicles } from './TrafficVehicles';
+import { VaporTrails } from './VaporTrails';
+import { VolumetricSmoke } from './VolumetricSmoke';
 import { Starship } from './Starship';
 import { Earth } from './Earth';
 import { Starfield } from './Starfield';
@@ -120,7 +122,9 @@ export function Experience() {
       </Suspense>
       {ready && (
         <Suspense fallback={null}>
-          <Blackbird />
+          <TrafficVehicles />
+          <VaporTrails />
+          <VolumetricSmoke />
           <Starship />
           <Earth />
           <Starfield />

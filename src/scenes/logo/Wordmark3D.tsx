@@ -10,6 +10,7 @@ import { toneCompensated } from '../../utils/color';
 import { ease, seg, smoothstep } from '../../utils/math';
 import { WORDMARK, type WordmarkPiece } from './wordmark';
 import { inSpace } from '../../animations/space';
+import { matrixToWorld } from '../../animations/world';
 
 /**
  * The wordmark is assembled flat on the ground plane, in the same world as the track, so the
@@ -169,13 +170,14 @@ export function Wordmark3D() {
       s, 0, 0, LOGO.z - LOGO.cx * s,
       0, 0, 0, 1,
     );
-    return m;
+    // Authored in the logo world (track along +X): rotated with it into the world (world.ts).
+    return matrixToWorld(m);
   }, []);
 
   useFrame(() => {
-    const p = progress.current;
+    const p = progress.story;
     const u = seg(p, T.logoBuild[0], T.logoBuild[1]);
-    const visible = p > T.logoBuild[0] - 0.002 && !inSpace(p);
+    const visible = p > T.logoBuild[0] - 0.002 && !inSpace(progress.current);
     group.current.visible = visible;
     if (!visible) return;
     for (const b of pieces) {

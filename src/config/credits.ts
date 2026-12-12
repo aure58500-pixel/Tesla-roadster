@@ -1,10 +1,10 @@
 /** Third-party assets shown in the in-site credits dialog (full list in ASSETS_LICENSES.md). */
 export const CREDITS = [
   {
-    title: '“Tesla Roadster 2020” 3D model (2017 prototype design)',
-    author: 'metarex.4d',
-    license: 'CC BY 4.0 — simplified, re-materialised and compressed',
-    url: 'https://sketchfab.com/3d-models/tesla-roadster-2020-1fbf29e297bd4a17ac39a00a378441d8',
+    title: 'Roadster 3D model (2026 design, original procedural model)',
+    author: 'Gisela Torres (@0GiS0) — tesla-roadster-demo',
+    license: 'MIT — rear wing added, re-materialised, Meshopt-compressed',
+    url: 'https://github.com/0GiS0/tesla-roadster-demo',
   },
   {
     title: '“SpaceX Starship SN24 Superheavy BN7” 3D model',
@@ -13,10 +13,10 @@ export const CREDITS = [
     url: 'https://sketchfab.com/3d-models/spacex-starship-sn24-superheavy-bn7-cb1b096d64b443ef9f87dd0cf960cf47',
   },
   {
-    title: '“Lockheed SR-71 Blackbird” 3D model',
-    author: 'helijah',
-    license: 'CC BY 4.0 — landing gear and drag chute removed',
-    url: 'https://sketchfab.com/3d-models/lockheed-sr-71-blackbird-1850c7bb7ac54902bd9868381ff8b652',
+    title: 'Model 3, Model Y, Cybercab, Cybertruck and Semi study models',
+    author: 'This project (procedural profiles from published dimensions)',
+    license: 'MIT — not official Tesla 3D data',
+    url: 'https://github.com/aure58500-pixel/Tesla-roadster',
   },
   {
     title: 'Blue Marble Next Generation, Black Marble 2016, Blue Marble clouds, GEBCO relief',
@@ -41,6 +41,12 @@ export const CREDITS = [
     author: 'Tesla, Inc. (via Wikimedia Commons)',
     license: 'Trademarks of Tesla, Inc. — used for an independent, non-commercial concept',
     url: 'https://commons.wikimedia.org/wiki/File:Tesla_Motors.svg',
+  },
+  {
+    title: 'SpaceX wordmark',
+    author: 'Space Exploration Technologies Corp. (via Wikimedia Commons)',
+    license: 'Public domain (simple shapes) — trademark of SpaceX, used for identification only',
+    url: 'https://commons.wikimedia.org/wiki/File:SpaceX_logo_black.svg',
     note: 'Specifications: statements by Tesla at and after the Roadster reveal (Oct. 15, 2026) and by Lars Moravy (Hagerty interview), as reported by TeslaNorth, Teslarati, TechSpot, InsideEVs and Drive Tesla Canada.',
   },
 ];

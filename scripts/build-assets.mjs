@@ -367,9 +367,11 @@ async function buildStatic() {
 
 const t0 = Date.now();
 if (wants('static')) await buildStatic();
-if (wants('roadster')) await buildRoadster();
+// The Roadster (2026 design) has its own pipeline: model, drawing lines and fallback drawing.
+if (wants('roadster')) {
+  for (const step of ['build-roadster.mjs', 'extract-lines.mjs', 'build-fallback.mjs']) execFileSync(process.execPath, [join(ROOT, 'scripts', step)], { stdio: 'inherit' });
+}
 if (wants('starship')) await buildStarship();
-if (wants('sr71')) await buildSR71();
 if (wants('earth')) await buildEarth();
 await rm(TMP, { recursive: true, force: true });
 console.log(`\nDone in ${((Date.now() - t0) / 1000).toFixed(1)} s`);

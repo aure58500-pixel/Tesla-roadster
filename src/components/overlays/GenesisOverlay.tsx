@@ -14,19 +14,19 @@ import { T } from '../../config/experience';
 
 // World-space anchors of the car at rest (see Roadster MODEL_OFFSET; nose = +X, camera side = +Z).
 const A = {
-  nose: new THREE.Vector3(2.31, 0.42, 0.0),
-  tail: new THREE.Vector3(-2.31, 0.55, 0.0),
-  roof: new THREE.Vector3(-0.25, 1.165, 0.0),
-  front: new THREE.Vector3(1.462, 0.322, 0.84),
-  rear: new THREE.Vector3(-1.459, 0.35, 0.84),
-  groundL: new THREE.Vector3(-3.4, 0, 0.0),
-  groundR: new THREE.Vector3(3.4, 0, 0.0),
-  body: new THREE.Vector3(1.15, 0.78, 0.86),
-  glass: new THREE.Vector3(-0.35, 1.1, 0.5),
-  light: new THREE.Vector3(2.08, 0.6, 0.62),
-  diffuser: new THREE.Vector3(-2.22, 0.24, 0.5),
+  nose: new THREE.Vector3(2.57, 0.32, 0.0),
+  tail: new THREE.Vector3(-2.52, 0.8, 0.0),
+  roof: new THREE.Vector3(-0.35, 1.33, 0.0),
+  front: new THREE.Vector3(1.47, 0.44, 1.05),
+  rear: new THREE.Vector3(-1.47, 0.44, 1.05),
+  groundL: new THREE.Vector3(-3.6, 0, 0.0),
+  groundR: new THREE.Vector3(3.6, 0, 0.0),
+  body: new THREE.Vector3(1.2, 0.85, 1.0),
+  glass: new THREE.Vector3(-0.4, 1.2, 0.6),
+  light: new THREE.Vector3(2.35, 0.5, 0.75),
+  diffuser: new THREE.Vector3(-2.45, 0.3, 0.5),
 };
-const WHEEL_R = 0.36;
+const WHEEL_R = 0.44;
 
 const v = new THREE.Vector3();
 function project(p: THREE.Vector3, cam: THREE.Camera, w: number, h: number) {

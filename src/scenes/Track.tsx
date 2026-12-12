@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BAND_ITEMS, COLORS, T, TRACK } from '../config/experience';
 import { progress } from '../store/experience';
-import { trackState, type TrackState, carX } from '../animations/choreography';
+import { trackState, type TrackState } from '../animations/choreography';
+import { carArcLength, TURN_LENGTH, TURN_RADIUS, TURN_START } from '../animations/film';
 import { NOISE, WIPE } from '../shaders/chunks';
 import { wipeUniforms } from './wipe';
 import { toneCompensated } from '../utils/color';
@@ -69,14 +70,68 @@ function useBandTexture(anisotropy: number) {
   return texture;
 }
 
+/**
+ * Static geometry of the slab in path coordinates: every vertex stores its arc length (aS), its
+ * lateral side (aU ±1), its height (aH 0 / −1) and its face. The vertex shader places it on the
+ * curved centre line (straight → 90° left turn → straight), clamping aS to the visible range, so
+ * the same buffers draw the band, the curve, the vertical track and the T stem.
+ */
+function slabGeometry() {
+  const S: number[] = [];
+  for (let s = -40; s < TURN_START; s += 20) S.push(s);
+  for (let i = 0; i <= 48; i++) S.push(TURN_START + (TURN_LENGTH * i) / 48);
+  for (let s = TURN_START + TURN_LENGTH + 20; s <= 1500; s += 20) S.push(s);
+  const aS: number[] = [], aU: number[] = [], aH: number[] = [], aF: number[] = [];
+  const index: number[] = [];
+  const strip = (u0: number, h0: number, u1: number, h1: number, face: number) => {
+    const base = aS.length;
+    for (const s of S) {
+      aS.push(s, s);
+      aU.push(u0, u1);
+      aH.push(h0, h1);
+      aF.push(face, face);
+    }
+    for (let i = 0; i < S.length - 1; i++) {
+      const a = base + i * 2;
+      index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  };
+  strip(1, 0, -1, 0, 0); // top
+  strip(1, -1, 1, 0, 1); // right side (+lateral): the band seen in profile
+  strip(-1, 0, -1, -1, 2); // left side
+  const cap = (s: number, face: number) => {
+    const base = aS.length;
+    for (const [u, h] of [[-1, 0], [1, 0], [1, -1], [-1, -1]]) {
+      aS.push(s);
+      aU.push(u);
+      aH.push(h);
+      aF.push(face);
+    }
+    index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
+  cap(-1e6, 3); // start (the end face seen from behind the car)
+  cap(1e6, 4); // far end
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('aS', new THREE.Float32BufferAttribute(aS, 1));
+  g.setAttribute('aU', new THREE.Float32BufferAttribute(aU, 1));
+  g.setAttribute('aH', new THREE.Float32BufferAttribute(aH, 1));
+  g.setAttribute('aFace', new THREE.Float32BufferAttribute(aF, 1));
+  // Placeholder positions (computed in the shader); three needs the attribute for draw counts.
+  g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(aS.length * 3), 3));
+  g.setIndex(index);
+  return g;
+}
+
 export function Track() {
   const gl = useThree((s) => s.gl);
   const band = useBandTexture(Math.min(16, gl.capabilities.getMaxAnisotropy()));
   const mesh = useRef<THREE.Mesh>(null!);
   const state = useMemo<TrackState>(() => ({ visible: false, width: TRACK.bandWidth, x0: 0, x1: 1, z: 0, grow: 0 }), []);
+  const geometry = useMemo(slabGeometry, []);
 
   const material = useMemo(() => {
     return new THREE.ShaderMaterial({
+      side: THREE.DoubleSide,
       uniforms: {
         uRed: { value: toneCompensated(COLORS.red) }, // vertical faces: the band
         uRedTop: { value: toneCompensated(COLORS.red) }, // top face: the track / the T stem
@@ -87,6 +142,10 @@ export function Track() {
         uScroll: { value: 0 },
         uGrow: { value: 0 },
         uHalfWidth: { value: TRACK.bandWidth / 2 },
+        uHeight: { value: TRACK.height },
+        uS0: { value: 0 },
+        uS1: { value: 1 },
+        uTurn: { value: new THREE.Vector3(TURN_START, TURN_RADIUS, TURN_LENGTH) },
         uMarkings: { value: 0 },
         uTextBand: { value: new THREE.Vector2(TEXT_TOP, TEXT_TOP - TEXT_HEIGHT) }, // end face text (y range)
         uSideBand: { value: new THREE.Vector2(SIDE_TEXT[0], SIDE_TEXT[0] - SIDE_TEXT[1]) }, // side faces
@@ -97,13 +156,44 @@ export function Track() {
         ...wipeUniforms,
       },
       vertexShader: /* glsl */ `
+        attribute float aS;
+        attribute float aU;
+        attribute float aH;
+        attribute float aFace;
+        uniform float uS0;
+        uniform float uS1;
+        uniform float uHalfWidth;
+        uniform float uHeight;
+        uniform vec3 uTurn; // start, radius, length
         varying vec3 vWorld;
-        varying vec3 vNormalW;
+        varying float vS;
+        varying float vLat;
+        varying float vFace;
+        void pathAt(float s, out vec3 c, out vec3 t) {
+          if (s <= uTurn.x) {
+            c = vec3(s, 0.0, 0.0);
+            t = vec3(1.0, 0.0, 0.0);
+          } else if (s <= uTurn.x + uTurn.z) {
+            float a = (s - uTurn.x) / uTurn.y;
+            c = vec3(uTurn.x + uTurn.y * sin(a), 0.0, -uTurn.y + uTurn.y * cos(a));
+            t = vec3(cos(a), 0.0, -sin(a));
+          } else {
+            c = vec3(uTurn.x + uTurn.y, 0.0, -uTurn.y - (s - uTurn.x - uTurn.z));
+            t = vec3(0.0, 0.0, -1.0);
+          }
+        }
         void main() {
-          vec4 w = modelMatrix * vec4(position, 1.0);
-          vWorld = w.xyz;
-          vNormalW = normalize(mat3(modelMatrix) * normal);
-          gl_Position = projectionMatrix * viewMatrix * w;
+          float s = clamp(aS, uS0, uS1);
+          vec3 c;
+          vec3 t;
+          pathAt(s, c, t);
+          vec3 l = vec3(-t.z, 0.0, t.x); // right-hand side of the direction of travel
+          vec3 pos = c + l * aU * uHalfWidth + vec3(0.0, aH * uHeight, 0.0);
+          vWorld = pos;
+          vS = s;
+          vLat = aU * uHalfWidth;
+          vFace = aFace;
+          gl_Position = projectionMatrix * viewMatrix * vec4(pos, 1.0);
         }
       `,
       fragmentShader: /* glsl */ `
@@ -125,7 +215,9 @@ export function Track() {
         uniform float uEndScale;
         uniform float uSideScale;
         varying vec3 vWorld;
-        varying vec3 vNormalW;
+        varying float vS;
+        varying float vLat;
+        varying float vFace;
 
         float lineAA(float d, float w) {
           float fw = fwidth(d);
@@ -139,26 +231,24 @@ export function Track() {
           if (wipeMask() < 0.5) discard;
 
           vec3 col = uRed;
-          vec3 n = normalize(vNormalW);
-          bool top = n.y > 0.5;
-          if (top) {
+          if (vFace < 0.5) {
             col = uRedTop;
-            // Minimal speed-track markings: fine edge lines + dashed centre line + 10 m ticks.
-            float edgeL = lineAA(vWorld.z - (uHalfWidth - 0.5), 0.022);
-            float edgeR = lineAA(vWorld.z + (uHalfWidth - 0.5), 0.022);
-            float dash = step(0.6, fract(vWorld.x / 8.0)) * lineAA(vWorld.z, 0.02);
+            // Minimal track markings: fine edge lines + dashed centre line, following the curve.
+            float edgeL = lineAA(vLat - (uHalfWidth - 0.5), 0.022);
+            float edgeR = lineAA(vLat + (uHalfWidth - 0.5), 0.022);
+            float dash = step(0.6, fract(vS / 8.0)) * lineAA(vLat, 0.02);
             float m = max(max(edgeL, edgeR), dash * 0.75) * uMarkings;
             col = mix(col, uWhite, m * 0.42);
           } else {
             // Vertical faces: large condensed white type, scrolling with the progress.
-            // End face (normal −X) is read from behind the car: screen-right = +Z.
             float u;
             vec2 band;
-            if (abs(n.x) > 0.5) {
-              u = (n.x < 0.0 ? vWorld.z : -vWorld.z) / (uTile * uEndScale) + uScroll;
+            if (vFace > 2.5) {
+              // End face, read from behind the car: screen-right = +lateral.
+              u = (vFace < 3.5 ? vLat : -vLat) / (uTile * uEndScale) + uScroll;
               band = uTextBand;
             } else {
-              u = (n.z > 0.0 ? vWorld.x : -vWorld.x) / (uTile * uSideScale) + uScroll;
+              u = (vFace < 1.5 ? vS : -vS) / (uTile * uSideScale) + uScroll;
               band = uSideBand;
             }
             float v = (vWorld.y - band.y) / (band.x - band.y);
@@ -184,27 +274,22 @@ export function Track() {
   }, [band, material]);
 
   useFrame(() => {
-    const p = progress.current;
+    const p = progress.story;
     trackState(p, state);
     const m = mesh.current;
-    m.visible = state.visible && !inSpace(p);
+    m.visible = state.visible && !inSpace(progress.current);
     if (!m.visible) return;
-    const length = state.x1 - state.x0;
-    const height = state.height ?? TRACK.height;
-    m.scale.set(length, height, state.width);
-    m.position.set(state.x0 + length / 2, -height / 2, state.z);
     const u = material.uniforms;
+    u.uS0.value = state.x0;
+    u.uS1.value = state.x1;
+    u.uHeight.value = state.height ?? TRACK.height;
     // Exponential spread: 0.4 m → 2.4 km (the far end of the track) over the reveal window.
     u.uGrow.value = state.grow <= 0 ? 0 : state.grow >= 1 ? 1e6 : 0.4 * Math.pow(6000, state.grow);
     u.uHalfWidth.value = state.width / 2;
     u.uTextOpacity.value = smoothstep(T.trackIn[1] - 0.01, T.trackIn[1] + 0.02, p) * (1 - smoothstep(0.455, 0.49, p));
-    u.uScroll.value = seg(p, T.bandText[0], T.bandText[1]) * 1.6 + carX(p) * 0.004;
+    u.uScroll.value = seg(p, T.bandText[0], T.bandText[1]) * 1.6 + carArcLength(progress.current) * 0.004;
     u.uMarkings.value = smoothstep(0.3, 0.36, p) * (1 - smoothstep(T.narrow[0], T.narrow[0] + 0.02, p));
   });
 
-  return (
-    <mesh ref={mesh} material={material} frustumCulled={false} renderOrder={0}>
-      <boxGeometry args={[1, 1, 1]} />
-    </mesh>
-  );
+  return <mesh ref={mesh} geometry={geometry} material={material} frustumCulled={false} renderOrder={0} />;
 }

@@ -4,6 +4,7 @@ import { registerProjector } from './projectors';
 import { speedometer } from '../../animations/choreography';
 import { clamp, seg, ease } from '../../utils/math';
 import { T_SYMBOL, WORDMARK_FULL_T, WORDMARK, WORDMARK_VIEWBOX } from '../../scenes/logo/wordmark';
+import { SPACEX_SHAPES, SPACEX_VIEWBOX } from './spacex';
 
 const Line = ({ children }: { children: React.ReactNode }) => (
   <span className="mask">
@@ -121,35 +122,49 @@ export function TechOverlay() {
   );
 }
 
-/* ── 07 — Beyond Earth ───────────────────────────────────────────────────────────────────── */
+/* ── 11 — Tesla × SpaceX ─────────────────────────────────────────────────────────────────── */
 const TAGLINE = 'BEYOND EXPECTATIONS.';
 
 export function EarthOverlay() {
   return (
     <div className="ov ov-earth" data-tl="earth">
-      <div className="earth-stack">
-        <svg className="emblem" viewBox={T_SYMBOL.viewBox} aria-hidden="true">
-          <g transform={T_SYMBOL.transform}>
-            {T_SYMBOL.paths.map((d, i) => (
-              <path key={`s${i}`} d={d} className="emblem-stroke" data-tl="emblem-stroke" pathLength={1} strokeDasharray="1" strokeDashoffset="1" />
+      <div className="earth-duo">
+        {/* Left, in front of the Earth: the Tesla emblem and wordmark. */}
+        <div className="earth-side">
+          <svg className="emblem" viewBox={T_SYMBOL.viewBox} aria-hidden="true">
+            <g transform={T_SYMBOL.transform}>
+              {T_SYMBOL.paths.map((d, i) => (
+                <path key={`s${i}`} d={d} className="emblem-stroke" data-tl="emblem-stroke" pathLength={1} strokeDasharray="1" strokeDashoffset="1" />
+              ))}
+              {T_SYMBOL.paths.map((d, i) => (
+                <path key={`f${i}`} d={d} className="emblem-fill" data-tl="emblem-fill" />
+              ))}
+            </g>
+          </svg>
+          <svg className="earth-wordmark" data-tl="earth-wordmark" viewBox={WORDMARK_VIEWBOX} role="img" aria-label="Tesla">
+            <path d={WORDMARK_FULL_T} />
+            {WORDMARK.filter((p) => p.id !== 'T-bar').map((p) => (
+              <path key={p.id} d={p.d} />
             ))}
-            {T_SYMBOL.paths.map((d, i) => (
-              <path key={`f${i}`} d={d} className="emblem-fill" data-tl="emblem-fill" />
-            ))}
-          </g>
-        </svg>
-        <svg className="earth-wordmark" data-tl="earth-wordmark" viewBox={WORDMARK_VIEWBOX} aria-label="Tesla">
-          <path d={WORDMARK_FULL_T} />
-          {WORDMARK.filter((p) => p.id !== 'T-bar').map((p) => (
-            <path key={p.id} d={p.d} />
-          ))}
-        </svg>
+          </svg>
+        </div>
+        {/* Right, in front of deep space: the SpaceX wordmark. */}
+        <div className="earth-side earth-side--spacex">
+          <svg className="spacex-wordmark" data-tl="spacex" viewBox={SPACEX_VIEWBOX} role="img" aria-label="SpaceX">
+            {SPACEX_SHAPES.map((s, i) => (s.tag === 'path' ? <path key={i} d={s.d} /> : <polygon key={i} points={s.points} />))}
+          </svg>
+        </div>
+      </div>
+      <div className="earth-foot">
         <p className="tagline" data-tl="tagline" aria-label={TAGLINE}>
           {TAGLINE.split('').map((ch, i) => (
             <span key={i} className="char" aria-hidden="true">
               {ch === ' ' ? '\u00a0' : ch}
             </span>
           ))}
+        </p>
+        <p className="earth-note" data-tl="earth-note">
+          Independent concept — not an official Tesla or SpaceX website or collaboration.
         </p>
       </div>
     </div>

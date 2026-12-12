@@ -8,7 +8,7 @@ export function OverlaySync() {
   const size = useThree((s) => s.size);
   useFrame((state, dt) => {
     const cam = state.camera as THREE.PerspectiveCamera;
-    for (const fn of projectors) fn(cam, size.width, size.height, progress.current, dt);
+    for (const fn of projectors) fn(cam, size.width, size.height, progress.story, dt);
   });
   return null;
 }

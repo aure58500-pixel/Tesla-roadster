@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { T } from '../config/experience';
 import { progress, useExperience } from '../store/experience';
-import { carX } from '../animations/choreography';
+import { carArcLength } from '../animations/film';
 import { clamp, rng, smoothstep } from '../utils/math';
 
 /**
@@ -78,15 +78,16 @@ export function SpeedLines() {
   const stretch = useRef(0);
 
   useFrame((_, dt) => {
-    const p = progress.current;
-    const on = smoothstep(T.speedLines[0], T.speedLines[0] + 0.02, p) * (1 - smoothstep(T.speedLines[1] - 0.03, T.speedLines[1], p));
+    const p = progress.story;
+    // Off before the Kickflip takes off (story 0.432 ≈ film 0.37): the flight needs a clean sky.
+    const on = smoothstep(T.speedLines[0], T.speedLines[0] + 0.02, p) * (1 - smoothstep(0.429, 0.436, p));
     mesh.current.visible = on > 0.001;
     if (!mesh.current.visible) return;
     const reduced = useExperience.getState().reducedMotion;
     const velocity = clamp(Math.abs(progress.delta) / Math.max(dt, 1e-3) * 4);
     stretch.current += (velocity - stretch.current) * Math.min(1, dt * 6);
     material.uniforms.uOpacity.value = on * (0.35 + 0.65 * stretch.current) * (reduced ? 0.4 : 1);
-    const cx = carX(p);
+    const cx = carArcLength(progress.current);
     const span = 110;
     seeds.forEach((s, i) => {
       // Static in world space, wrapped into [car − 50, car + 60): no visible pop on screen.

@@ -8,7 +8,10 @@ import type { Tier } from '../config/experience';
  */
 export const progress = {
   target: 0,
+  /** Film progress (0…1): drives the new scenes, the camera and the UI. */
   current: 0,
+  /** The same instant on the story timeline of the original scenes (see animations/film.ts). */
+  story: 0,
   /** Signed change of `current` during the last frame (scroll velocity in progress units). */
   delta: 0,
   /** Seconds since the experience became interactive (drives the automatic drawing). */
@@ -44,7 +47,7 @@ export const useExperience = create<ExperienceState>((set) => ({
   sceneIndex: 0,
   theme: 'light',
   exploring: false,
-  paint: 'red',
+  paint: 'silver',
   view: null,
   tier: 'high',
   reducedMotion: false,

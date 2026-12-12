@@ -5,7 +5,8 @@ import { useGLTF } from '@react-three/drei';
 import { ASSETS } from '../config/experience';
 import { progress } from '../store/experience';
 import { assetUrl, withKTX2 } from '../utils/loaders';
-import { SHIP_LENGTH, SHIP_RADIUS, shipEnvMix, shipPose, shipThrust } from '../animations/space';
+import { SHIP_LENGTH, SHIP_RADIUS, shipEnvMix, shipFlame, shipPose, shipThrust } from '../animations/space';
+import { createRocketExhaust, exhaustUniforms as flameUniforms } from './RocketExhaust';
 import { NOISE } from '../shaders/chunks';
 import { envMaps } from './envMaps';
 
@@ -298,6 +299,8 @@ export function Starship({ viewer = false }: { viewer?: boolean }) {
       plume.renderOrder = 6;
       pivot.add(plume);
     }
+    // Scene 09: the main-engine flame, extending behind the ship (towards the left of the frame).
+    pivot.add(createRocketExhaust(Math.min(...nozzleBells.map((n) => n.z), -SHIP_LENGTH / 2)));
     const all = [steel, darkSteel, tiles, engine, bell, bulkhead];
     // Assign the environments up front so background shader compilation matches the final program.
     for (const m of all) m.envMap = envMaps.studio;
@@ -323,7 +326,10 @@ export function Starship({ viewer = false }: { viewer?: boolean }) {
     }
     const thrust = visible ? shipThrust(p) : 0;
     exhaustUniforms.uThrust.value = thrust;
-    engines.current.intensity = 12 * thrust;
+    flameUniforms.uFlame.value = visible ? shipFlame(p) : 0;
+    flameUniforms.uTime.value = performance.now() / 1000;
+    // The flame lights the hull and the engine bay.
+    engines.current.intensity = 12 * thrust + 30 * flameUniforms.uFlame.value;
     if (!visible) return;
     // Studio reflections in the white world, cross-faded to space once the hull has pulled away
     // (continuous across the cut: the hull that fills the frame does not change at all).
