@@ -28,7 +28,7 @@ function useBandTexture(anisotropy: number) {
   useEffect(() => {
     let cancelled = false;
     const font = '500 300px "Barlow Condensed"';
-    document.fonts.load(font).then(() => {
+    const draw = () => {
       if (cancelled) return;
       const canvas = document.createElement('canvas');
       canvas.width = 4096;
@@ -59,7 +59,9 @@ function useBandTexture(anisotropy: number) {
       tex.minFilter = THREE.LinearMipmapLinearFilter;
       tex.needsUpdate = true;
       setTexture(tex);
-    });
+    };
+    // The band is drawn even if the web font cannot be loaded (a condensed system font is used).
+    (document.fonts ? document.fonts.load(font) : Promise.resolve([])).then(draw, draw);
     return () => {
       cancelled = true;
     };

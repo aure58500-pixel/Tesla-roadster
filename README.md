@@ -55,7 +55,15 @@ scripts/with-server.sh -- node scripts/e2e.mjs                       # functiona
 scripts/with-server.sh --dist -- node scripts/e2e.mjs --url http://127.0.0.1:4173/   # production build
 scripts/with-server.sh -- node scripts/shots.mjs --sizes desktop,laptop,tablet,mobile,android
 scripts/with-server.sh -- node scripts/coverage.mjs                   # the Starship covers 100 % of the frame at the cut
+npm run build && node scripts/resilience.mjs                          # never a blank page (see below)
+node scripts/resilience.mjs --url https://<user>.github.io/<repository>/   # same checks on the live site
 ```
+
+`npm run build` ends with `scripts/check-dist.mjs`, which fails the build (locally and on every host)
+if `dist/` could not be published: unbuilt entry, absolute paths that break under a sub-path, missing
+models, textures or fonts. If the application still cannot start, the page is never left blank: a
+boot guard in `index.html` shows a message, and an error boundary replaces a failing 3D scene with
+the static version. `resilience.mjs` checks these cases.
 
 `e2e.mjs` checks navigation, the Reserve / Discover links, the 4 paints, the 5 viewpoints, zoom,
 Ctrl + wheel, drag orbit, reset, specifications, credits, mobile menu, fast scrolling both ways,
@@ -67,8 +75,12 @@ The build uses relative URLs (`base: './'`), so `dist/` works at a domain root o
 
 - **Netlify** — `netlify.toml` is included: connect the repository, or drag `dist/` onto app.netlify.com/drop.
 - **Vercel** — `vercel.json` is included: `npx vercel --prod` or import the repository.
-- **GitHub Pages** — `.github/workflows/deploy.yml` is included: push to `main`, then
-  Settings → Pages → Source: “GitHub Actions”.
+- **GitHub Pages** — `.github/workflows/deploy.yml` is included. One-time setup: Settings → Pages →
+  Source: “GitHub Actions”. Never choose “Deploy from a branch”: it publishes the unbuilt source,
+  which cannot run (the page then shows a message explaining this). Every push to the default
+  branch, whatever its name, rebuilds and republishes the site; to republish by hand: Actions →
+  “Deploy to GitHub Pages” → Run workflow. The site is served at
+  `https://<user>.github.io/<repository>/`.
 - Any static host — upload the contents of `dist/`.
 
 ## Sources and licences

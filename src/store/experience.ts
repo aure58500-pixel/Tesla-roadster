@@ -31,6 +31,8 @@ export interface ExperienceState {
   tier: Tier;
   reducedMotion: boolean;
   webgl: boolean;
+  /** Why the static version is shown: no WebGL 2, or the 3D experience failed at runtime. */
+  fallbackReason: 'no-webgl' | 'error';
   specsOpen: boolean;
   creditsOpen: boolean;
   set: (partial: Partial<ExperienceState>) => void;
@@ -47,6 +49,7 @@ export const useExperience = create<ExperienceState>((set) => ({
   tier: 'high',
   reducedMotion: false,
   webgl: true,
+  fallbackReason: 'no-webgl',
   specsOpen: false,
   creditsOpen: false,
   set: (partial) => set(partial),

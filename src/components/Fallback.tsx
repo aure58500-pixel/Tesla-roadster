@@ -1,4 +1,5 @@
 import { LINKS, SPECS, BAND_NOTE } from '../config/experience';
+import { useExperience } from '../store/experience';
 import { assetUrl } from '../utils/loaders';
 import { TeslaT } from './Nav';
 
@@ -7,6 +8,7 @@ import { TeslaT } from './Nav';
  * same 3D model) drawn with CSS, the announced figures and the official links.
  */
 export function Fallback() {
+  const reason = useExperience((s) => s.fallbackReason);
   return (
     <div className="fallback">
       <header className="fallback__nav">
@@ -41,7 +43,11 @@ export function Fallback() {
           ))}
         </dl>
         <p className="fallback__note">{BAND_NOTE}</p>
-        <p className="fallback__note">Your browser does not support WebGL 2, so the interactive 3D film is replaced by this static version.</p>
+        <p className="fallback__note">
+          {reason === 'error'
+            ? 'The interactive 3D film could not start on this device, so this static version is shown instead.'
+            : 'Your browser does not support WebGL 2, so the interactive 3D film is replaced by this static version.'}
+        </p>
         <a className="cta" href={LINKS.discover} target="_blank" rel="noopener noreferrer">
           <span>Discover the Roadster</span>
         </a>

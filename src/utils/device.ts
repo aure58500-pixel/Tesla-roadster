@@ -1,10 +1,17 @@
 import type { Tier } from '../config/experience';
 
+/** Frees a probe context at once: mobile Safari caps the number of live WebGL contexts. */
+function release(gl: WebGL2RenderingContext | null) {
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+}
+
 export function hasWebGL2(): boolean {
   try {
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: false });
-    return !!gl;
+    const ok = !!gl;
+    release(gl);
+    return ok;
   } catch {
     return false;
   }
@@ -39,6 +46,7 @@ export function detectTier(): Tier {
     const gl = document.createElement('canvas').getContext('webgl2');
     const ext = gl?.getExtension('WEBGL_debug_renderer_info');
     renderer = String(ext ? gl!.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl?.getParameter(gl.RENDERER) ?? '');
+    release(gl);
   } catch {
     /* ignore */
   }
