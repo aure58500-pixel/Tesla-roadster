@@ -36,7 +36,8 @@ const SIZES = {
   'mobile-landscape': { width: 844, height: 390, isMobile: true, hasTouch: true, deviceScaleFactor: 2, tier: 'medium', userAgent: IPHONE_UA },
 };
 const sizes = (args.sizes ?? 'desktop').split(',');
-const DEFAULT_POINTS = [0, 0.03, 0.08, 0.11, 0.14, 0.17, 0.2, 0.235, 0.27, 0.31, 0.345, 0.37, 0.395, 0.42, 0.45, 0.48, 0.51, 0.54, 0.575, 0.6, 0.62, 0.64, 0.66, 0.69, 0.72, 0.745, 0.76, 0.775, 0.79, 0.81, 0.85, 0.88, 0.91, 0.95, 0.99];
+// Film progress: every scene, with the Kickflip (0.36–0.50) and the smoke transition sampled densely.
+const DEFAULT_POINTS = [0, 0.04, 0.08, 0.12, 0.172, 0.21, 0.25, 0.29, 0.33, 0.37, 0.39, 0.405, 0.418, 0.43, 0.44, 0.45, 0.462, 0.474, 0.485, 0.5, 0.515, 0.53, 0.545, 0.56, 0.6, 0.64, 0.68, 0.72, 0.75, 0.77, 0.785, 0.795, 0.805, 0.812, 0.822, 0.84, 0.88, 0.92, 0.95, 0.99];
 const points = args.points ? args.points.split(',').map(Number) : DEFAULT_POINTS;
 
 const report = { url: URL, tier: args.tier ?? 'per-device', startedAt: new Date().toISOString(), runs: [] };

@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import gsap from 'gsap';
-import { T } from '../config/experience';
+import { EXPLORE_ACTIVE } from '../config/experience';
 import { progress, pointer, useExperience, explorerCommands } from '../store/experience';
 import { evaluateStoryCamera, type CameraPose } from '../animations/choreography';
 import { evaluateAscentCamera, SPACE_START, EXPLORE_TARGET, parallaxAmount, orbitFraming } from '../animations/space';
@@ -70,7 +70,7 @@ export function CameraRig() {
       useExperience.getState().set({ view: id });
     };
     explorerCommands.reset = () => {
-      const start = evaluateAscentCamera(T.exploreActive, newPose(), aspectNow());
+      const start = evaluateAscentCamera(EXPLORE_ACTIVE, newPose(), aspectNow());
       fly(start.position, centre(), 1.2);
       useExperience.getState().set({ view: null });
     };
@@ -94,7 +94,7 @@ export function CameraRig() {
       const target = c ? new THREE.Vector3(0, 0.55, 0).applyQuaternion(c.quaternion).add(c.position) : EXPLORE_TARGET;
       // Deep links / instant jumps can enter the explorer before the scripted camera has reached
       // its last frame: start from that frame so the car is framed exactly as at the end of the film.
-      const start = evaluateAscentCamera(T.exploreActive, newPose(), size.width / Math.max(1, size.height));
+      const start = evaluateAscentCamera(EXPLORE_ACTIVE, newPose(), size.width / Math.max(1, size.height));
       if (camera.position.distanceTo(start.position) > 2) {
         camera.position.copy(start.position);
         camera.quaternion.copy(start.quaternion);
@@ -174,4 +174,4 @@ export function CameraRig() {
   );
 }
 
-void T;
+

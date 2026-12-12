@@ -21,7 +21,7 @@ export function Effects() {
   const offset = useRef(new THREE.Vector2(0, 0));
 
   useFrame((_, dt) => {
-    const p = progress.current;
+    const p = progress.story;
     const speed = clamp((Math.abs(progress.delta) / Math.max(dt, 1e-3)) * 3);
     const window = smoothstep(T.speedHud[0], T.speedHud[0] + 0.02, p) * (1 - smoothstep(0.43, 0.46, p));
     const amount = speed * window * (useExperience.getState().reducedMotion ? 0 : 1);

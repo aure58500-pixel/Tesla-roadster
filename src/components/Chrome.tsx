@@ -24,7 +24,7 @@ export function ScrollProgress() {
         <span key={scene.index} className="progress__num">
           {scene.index}
         </span>
-        <span className="progress__total">/ 08</span>
+        <span className="progress__total">/ 12</span>
       </span>
       <span className="progress__track">
         <span ref={fill} className="progress__fill" />

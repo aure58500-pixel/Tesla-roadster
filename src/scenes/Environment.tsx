@@ -7,6 +7,7 @@ import { progress } from '../store/experience';
 import { assetUrl } from '../utils/loaders';
 import { smoothstep } from '../utils/math';
 import { EARTH, earthDirection, inSpace, spaceBlend } from '../animations/space';
+import { LATE_ROTATION } from '../animations/world';
 import { SUN_DIRECTION } from './lighting';
 import { envMaps } from './envMaps';
 
@@ -74,11 +75,17 @@ export function Environments() {
     );
     earth.position.copy(earthDir).multiplyScalar(60);
     space.add(earth);
-    // Cinematic key/rim softboxes so the paint keeps its shape against the black sky.
-    addSoftbox(space, { size: [18, 2.2], position: [0, 12, 0], intensity: 2.4, rotation: [Math.PI / 2, 0, 0] });
-    addSoftbox(space, { size: [12, 1.4], position: [0, 4.5, -9], intensity: 1.6 });
-    addSoftbox(space, { size: [1.6, 10], position: [-9, 2, 4], intensity: 1.2 });
-    addSoftbox(space, { size: [8, 1.0], position: [3, 6, 9], intensity: 1.1 });
+    // Cinematic key/rim softboxes so the paint keeps its shape against the black sky. Authored in
+    // the logo world, like the orbit camera, and rotated with it (animations/world.ts).
+    const boxes = new THREE.Scene();
+    addSoftbox(boxes, { size: [18, 2.2], position: [0, 12, 0], intensity: 2.4, rotation: [Math.PI / 2, 0, 0] });
+    addSoftbox(boxes, { size: [12, 1.4], position: [0, 4.5, -9], intensity: 1.6 });
+    addSoftbox(boxes, { size: [1.6, 10], position: [-9, 2, 4], intensity: 1.2 });
+    addSoftbox(boxes, { size: [8, 1.0], position: [3, 6, 9], intensity: 1.1 });
+    const rig = new THREE.Group();
+    rig.add(...boxes.children);
+    rig.quaternion.copy(LATE_ROTATION);
+    space.add(rig);
     const spaceEnv = pmrem.fromScene(space, 0.0, 0.1, 100).texture;
 
     // SKY — bright overcast dome for the stainless-steel Starship crossing the white world.
@@ -152,7 +159,7 @@ export function Environments() {
     rim.current.intensity = LIGHTS.rimIntensity * (1 - s);
     sun.current.intensity = LIGHTS.sunIntensity * s;
     earthFill.current.intensity = LIGHTS.earthFill * s;
-    spaceKey.current.intensity = LIGHTS.spaceKey * smoothstep(0.82, 0.88, p);
+    spaceKey.current.intensity = LIGHTS.spaceKey * smoothstep(0.82, 0.88, progress.story);
   });
 
   return (
@@ -160,9 +167,10 @@ export function Environments() {
       <directionalLight ref={key} position={[6, 9, 7]} intensity={LIGHTS.keyIntensity} color="#ffffff" />
       <directionalLight ref={rim} position={[-8, 4, -6]} intensity={LIGHTS.rimIntensity} color="#f3f5ff" />
       <directionalLight ref={sun} position={SUN_DIRECTION.clone().multiplyScalar(100).toArray()} intensity={0} color="#fff3e2" />
-      <directionalLight ref={earthFill} position={[60, -30, 80]} intensity={0} color="#6f9bff" />
+      {/* Positions authored in the logo world, rotated into the world (see animations/world.ts). */}
+      <directionalLight ref={earthFill} position={[80, -30, -60]} intensity={0} color="#6f9bff" />
       {/* Orbit key: from the lens side, slightly above — a cinematographer's light, not a sun. */}
-      <directionalLight ref={spaceKey} position={[18, 30, -60]} intensity={0} color="#eef2ff" />
+      <directionalLight ref={spaceKey} position={[-60, 30, -18]} intensity={0} color="#eef2ff" />
     </>
   );
 }

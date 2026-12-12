@@ -3,17 +3,18 @@ import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { advance } from '@react-three/fiber';
-import { SCENES, SCROLL, T } from '../config/experience';
+import { EXPLORE_ACTIVE, SCENES, SCROLL } from '../config/experience';
 import { progress, useExperience } from '../store/experience';
 import { damp } from '../utils/math';
 import { queryParams } from '../utils/device';
 import { buildMasterTimeline } from '../animations/domTimeline';
 import { P_CUT } from '../animations/space';
+import { storyTime } from '../animations/film';
 
 gsap.registerPlugin(ScrollTrigger);
 
-/** Progress from which the area behind the navigation bar is dark (space behind the ship). */
-const THEME_DARK_FROM = P_CUT + 0.006;
+/** Progress from which the area behind the navigation bar is dark (space through the clearing smoke). */
+const THEME_DARK_FROM = P_CUT + 0.011;
 
 /** Rendered frame counter (used by the automated visual tests to wait for settled frames). */
 export const frameCounter = { count: 0 };
@@ -70,6 +71,7 @@ export function useScrollEngine(enabled: boolean) {
         scrollEngine.goTo(q.p!, { immediate: true });
         progress.target = q.p!;
         progress.current = q.p!;
+        progress.story = storyTime(q.p!);
       });
     }
 
@@ -86,15 +88,17 @@ export function useScrollEngine(enabled: boolean) {
       progress.current = damp(progress.current, progress.target, lambda, dt);
       if (Math.abs(progress.current - progress.target) < 1e-6) progress.current = progress.target;
       progress.delta = progress.current - prev;
+      progress.story = storyTime(progress.current);
       if (useExperience.getState().ready) progress.introTime += dt;
       progress.time += dt;
-      master.progress(progress.current);
+      // The DOM typography of the original scenes is authored on the story timeline.
+      master.progress(progress.story);
 
       // Coarse UI state (React re-renders only when these actually change).
       const p = progress.current;
       let idx = SCENES.findIndex((s) => p >= s.start && p < s.end);
       if (idx === -1) idx = SCENES.length - 1;
-      const shouldExplore = p >= T.exploreActive && useExperience.getState().ready;
+      const shouldExplore = p >= EXPLORE_ACTIVE && useExperience.getState().ready;
       // The bar turns light-on-dark as soon as space shows behind the departing ship.
       const theme = p > THEME_DARK_FROM ? 'dark' : 'light';
       if (idx !== sceneIndex || shouldExplore !== exploring) {

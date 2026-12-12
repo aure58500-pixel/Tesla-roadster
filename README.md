@@ -1,23 +1,29 @@
 # Roadster — Beyond Expectations
 
-An independent, cinematic WebGL concept about the Tesla Roadster: an engineering drawing becomes a
-car, the car becomes a red band, the band becomes a track, the track becomes the TESLA wordmark, a
-Starship crosses the logo and takes the story to orbit, where the Roadster can be explored in 3D.
+An independent, cinematic WebGL concept about the Tesla Roadster revealed on 15 October 2026: an
+engineering drawing becomes the car, the car takes off over five Teslas in a Kickflip, follows a
+red track that bends 90°, disappears into the TESLA wordmark, and a Starship's flame and smoke carry
+the story to orbit, in front of the Earth and the TESLA × SPACEX marks. The Roadster can then be
+explored in 3D.
 
-> Independent concept — not an official Tesla website, not affiliated with or endorsed by Tesla, Inc.
+> Independent concept — not an official Tesla or SpaceX website, not affiliated with or endorsed by
+> Tesla, Inc. or Space Exploration Technologies Corp.
 
 ## Scenes (one continuous scroll, fully reversible)
 
 | # | Scene | What happens |
 | --- | --- | --- |
-| 01 | Genesis | The side elevation is traced line by line from the real 3D model, with dimension lines |
-| 02 | Reveal | Wireframe, then clay, then paint; the camera drops behind the car onto a red band carrying the figures |
-| 03 | Performance | Perfect profile, speedometer, 0–60 timer, an SR-71 Blackbird overtakes |
-| 04 | Technology | The band pivots into a vertical track seen from above, with captions |
-| 05 | Signature | The track narrows into the stem of the T; the wordmark is built from real SVG shapes |
-| 06 | Ascent | A Starship crosses the logo; its hull fills the frame and hides the switch to space |
-| 07 | Beyond Earth | Earth from orbit, “TESLA — BEYOND EXPECTATIONS.”, the Roadster drifts in |
-| 08 | Experience | Configurator: 4 paints, 5 viewpoints, orbit / zoom / pan, reset, specifications |
+| 01 | Genesis | The side elevation of the 2026 car is traced line by line from its 3D model, with dimension lines |
+| 02 | Reveal | Wireframe, clay, then silver paint; the camera drops behind the car onto a red band carrying the figures |
+| 03 | Performance | Rotation to a perfect profile, speedometer and 0–60 timer, the car accelerates |
+| 04 | Kickflip | Cold-gas thrusters fire, the car takes off over a Model 3, Cybercab, Semi, Cybertruck and Model Y, rolls 360° and lands |
+| 05 | The Curve | The red track bends 90° (real geometry) while the camera cranes up; the car follows it |
+| 06 | Aerial | Seen from above, the car drives up an immense red band, which narrows to a line |
+| 07 | Signature | The line becomes the stem of the T; the wordmark builds from its real SVG shapes |
+| 08–09 | Starship | A Starship crosses the logo, its engines throwing a long turbulent flame |
+| 10 | Ascent | Exhaust clouds cover the logo and fill the screen; they clear on the Earth |
+| 11 | Tesla × SpaceX | Earth from orbit, TESLA on the left, SPACEX on the right |
+| 12 | Experience | Configurator: 4 paints (silver by default), 5 viewpoints, orbit / zoom / pan, reset, specifications |
 
 ## Stack
 
@@ -35,8 +41,9 @@ npm run preview    # serves dist/ on http://localhost:4173
 ```
 
 Asset pipeline (optional — `public/` is ready to use): `npm run assets:fetch` downloads the sources
-into `assets-src/`, `npm run assets:build` regenerates models (Meshopt) and textures (KTX2, needs
-`toktx` from KTX-Software 4.4), `node scripts/build-fallback.mjs` regenerates the fallback drawing.
+into `assets-src/`; `node scripts/build-assets.mjs roadster` rebuilds the 2026 Roadster (adds the rear
+wing, re-roots and compresses it), its drawing lines and the fallback drawing; the other targets
+rebuild the Starship and the Earth textures (KTX2, needs `toktx` from KTX-Software 4.4).
 
 ## Quality tiers and accessibility
 
@@ -85,7 +92,9 @@ The build uses relative URLs (`base: './'`), so `dist/` works at a domain root o
 
 ## Sources and licences
 
-3D models (CC BY 4.0), NASA imagery (public domain), Poly Haven HDRI (CC0), fonts (OFL), and the
-sources of every technical figure are listed in [ASSETS_LICENSES.md](ASSETS_LICENSES.md). The car model
-depicts the 2017 Roadster prototype: no freely licensed, detailed model of the 2026 production design
-was available. Code: MIT ([LICENSE](LICENSE)).
+3D models (MIT / CC BY 4.0), NASA imagery (public domain), Poly Haven HDRI (CC0), fonts (OFL), and the
+sources of every technical figure are listed in [ASSETS_LICENSES.md](ASSETS_LICENSES.md). The Roadster
+is an original procedural model of the 2026 design (MIT, by Gisela Torres): faithful in its main lines
+(wedge body, bronze canopy, light ribbon, thrusters) but not official 3D data, and less detailed than a
+production CAD model. The five other Teslas are study models built from their published proportions.
+Code: MIT ([LICENSE](LICENSE)).

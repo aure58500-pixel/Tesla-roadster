@@ -105,7 +105,7 @@ export function Backdrop() {
   }, []);
 
   useFrame((state) => {
-    const p = progress.current;
+    const p = progress.story;
     const u = material.uniforms;
     u.uGrid.value = (1 - smoothstep(T.annotationsOut[0], T.annotationsOut[1], p)) * smoothstep(0, 0.006, progress.introTime / 2 + p);
     u.uDpr.value = state.viewport.dpr;

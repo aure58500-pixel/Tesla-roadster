@@ -56,7 +56,10 @@ export function buildMasterTimeline() {
     tl.fromTo('[data-tl="emblem-fill"]', { opacity: 0 }, { opacity: 1, duration: 0.014, ease: 'none' }, T.earthText[0] + 0.02);
     tl.to('[data-tl="emblem-stroke"]', { opacity: 0, duration: 0.01, ease: 'none' }, T.earthText[0] + 0.03);
     tl.fromTo('[data-tl="earth-wordmark"]', { clipPath: 'inset(0 50% 0 50%)', opacity: 0.0 }, { clipPath: 'inset(0 0% 0 0%)', opacity: 1, duration: 0.024, ease: 'power3.inOut' }, T.earthText[0] + 0.02);
-    tl.fromTo(q('[data-tl="tagline"] .char'), { opacity: 0, yPercent: 60 }, { opacity: 1, yPercent: 0, duration: 0.012, stagger: 0.0009 }, T.earthText[0] + 0.036);
+    // SpaceX opens from its centre, a beat after Tesla, then the tagline and the concept note.
+    tl.fromTo('[data-tl="spacex"]', { clipPath: 'inset(0 50% 0 50%)', opacity: 0 }, { clipPath: 'inset(0 0% 0 0%)', opacity: 1, duration: 0.024, ease: 'power3.inOut' }, T.earthText[0] + 0.032);
+    tl.fromTo(q('[data-tl="tagline"] .char'), { opacity: 0, yPercent: 60 }, { opacity: 1, yPercent: 0, duration: 0.012, stagger: 0.0009 }, T.earthText[0] + 0.05);
+    tl.fromTo('[data-tl="earth-note"]', { opacity: 0 }, { opacity: 1, duration: 0.012, ease: 'none' }, T.earthText[0] + 0.062);
     tl.to('[data-tl="earth"]', { opacity: 0, scale: 0.985, duration: 0.02, ease: 'power2.in' }, 0.928);
   }
 

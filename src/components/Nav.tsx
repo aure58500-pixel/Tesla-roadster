@@ -6,14 +6,19 @@ import { scrollEngine } from '../hooks/useScrollEngine';
 import { T_SYMBOL } from '../scenes/logo/wordmark';
 import { registerProjector } from './overlays/projectors';
 import { trackState, type TrackState } from '../animations/choreography';
+import { pathCoordinates } from '../animations/film';
 
 /** Scene id → nav item it belongs to (for the active state). */
 const ACTIVE: Record<string, string> = {
   genesis: 'design',
   reveal: 'design',
   speed: 'performance',
-  track: 'technology',
-  logo: 'technology',
+  kickflip: 'performance',
+  curve: 'specs',
+  aerial: 'specs',
+  logo: 'specs',
+  starship: 'experience',
+  ignition: 'experience',
   ascent: 'experience',
   earth: 'experience',
   explore: 'experience',
@@ -67,9 +72,8 @@ export function Nav() {
             _ray.set(nx, ny, 0.5).unproject(camera).sub(camera.position).normalize();
             if (_ray.y < -1e-4) {
               const t = -camera.position.y / _ray.y;
-              const x = camera.position.x + _ray.x * t;
-              const z = camera.position.z + _ray.z * t;
-              onRed = Math.abs(z - _track.z) <= _track.width / 2 && x >= _track.x0 && x <= _track.x1;
+              const c = pathCoordinates(camera.position.x + _ray.x * t, camera.position.z + _ray.z * t);
+              onRed = Math.abs(c.lateral) <= _track.width / 2 && c.s >= _track.x0 && c.s <= _track.x1;
             }
           }
           if ((el.dataset.onRed === 'true') !== onRed) el.dataset.onRed = onRed ? 'true' : 'false';

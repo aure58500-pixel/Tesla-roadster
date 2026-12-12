@@ -5,6 +5,7 @@ import { useExperience } from './store/experience';
 import { detectTier, hasWebGL2, prefersReducedMotion, queryParams } from './utils/device';
 import { progress } from './store/experience';
 import { scrollEngine, frameCounter } from './hooks/useScrollEngine';
+import { storyTime } from './animations/film';
 import './styles/global.css';
 
 // QA model viewer, compiled into development builds only.
@@ -28,6 +29,7 @@ if (q.noIntro) progress.introTime = 999;
     scrollEngine.goTo(p, { immediate: true });
     progress.target = p;
     progress.current = p;
+    progress.story = storyTime(p);
   },
   frames: () => frameCounter.count,
 };

@@ -7,6 +7,7 @@ import { NOISE, WIPE } from '../shaders/chunks';
 import { wipeUniforms } from './wipe';
 import { assetUrl, getKTX2Loader } from '../utils/loaders';
 import { EARTH, earthDirection, inSpace } from '../animations/space';
+import { LATE_ROTATION } from '../animations/world';
 import { SUN_DIRECTION } from './lighting';
 
 /**
@@ -229,6 +230,8 @@ export function Earth() {
   }, [maps, uniforms]);
 
   const dir = useMemo(() => new THREE.Vector3(), []);
+  // Axial tilt (23.4°, about the logo-world Z axis), carried into the world with the orbit scenes.
+  const tilt = useMemo(() => LATE_ROTATION.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.41)), []);
   const size = useThree((s) => s.size);
   const parallax = useRef({ x: 0, y: 0 });
 
@@ -256,7 +259,7 @@ export function Earth() {
   });
 
   return (
-    <group ref={group} visible={false} rotation={[0, 0, 0.41]}>
+    <group ref={group} visible={false} quaternion={tilt}>
       <mesh ref={planet} material={surface} renderOrder={-80} frustumCulled={false}>
         <sphereGeometry args={[EARTH.radius, 160, 110]} />
       </mesh>

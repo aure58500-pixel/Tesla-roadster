@@ -1,22 +1,25 @@
 # Assets, sources and licences
 
-This is an **independent, non-commercial concept**. It is not an official Tesla website and is not
-affiliated with or endorsed by Tesla, Inc. Tesla, Roadster and the T logo are trademarks of Tesla, Inc.
+This is an **independent, non-commercial concept**. It is not an official Tesla or SpaceX website and
+is not affiliated with or endorsed by Tesla, Inc. or Space Exploration Technologies Corp. Tesla,
+Roadster and the T logo are trademarks of Tesla, Inc.; SpaceX and its logo are trademarks of SpaceX.
 
 The project code is MIT-licensed (see `LICENSE`). Third-party assets keep their own licences:
 
 | Asset | Author / source | Licence | Changes |
 | --- | --- | --- | --- |
-| “Tesla Roadster 2020” 3D model (2017 prototype design) — `public/models/roadster*.glb`, `roadster-lines.bin`, `images/roadster-elevation.webp` | metarex.4d — https://sketchfab.com/3d-models/tesla-roadster-2020-1fbf29e297bd4a17ac39a00a378441d8 | CC BY 4.0 | Re-materialised, simplified (desktop 437 k / lite 231 k triangles), Meshopt + KTX2 compressed; feature lines and side elevation extracted |
+| Roadster, 2026 design (original procedural Blender model) — `public/models/roadster.glb`, `roadster-lines.bin`, `images/roadster-elevation.webp` | Gisela Torres (@0GiS0) — https://github.com/0GiS0/tesla-roadster-demo (file `public/models/roadster.glb`, commit be3570f) | MIT (© 2026 Gisela Torres) | Carbon rear wing added, re-rooted into car space, re-materialised, Meshopt-compressed (30 k triangles, 200 KB); feature lines and side elevation extracted |
+| Model 3, Model Y, Cybercab, Cybertruck and Semi study models — generated at runtime by `src/scenes/TrafficVehicles.tsx` | This project | MIT | Extruded side profiles built from published dimensions; not official Tesla 3D data |
 | “SpaceX Starship SN24 Superheavy BN7” — `public/models/starship.glb` | clarence365 — https://sketchfab.com/3d-models/spacex-starship-sn24-superheavy-bn7-cb1b096d64b443ef9f87dd0cf960cf47 | CC BY 4.0 | Booster removed, re-materialised, compressed; aft bulkhead and exhaust glows added in code |
-| “Lockheed SR-71 Blackbird” — `public/models/sr71.glb` | helijah — https://sketchfab.com/3d-models/lockheed-sr-71-blackbird-1850c7bb7ac54902bd9868381ff8b652 | CC BY 4.0 | Landing gear and drag chute removed, compressed |
 | Earth: Blue Marble Next Generation (July 2004, topography + bathymetry), Black Marble 2016, Blue Marble clouds, GEBCO relief — `public/textures/earth/*` | NASA Earth Observatory — https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/ | Public domain (NASA) | Resized, packed (lights / ocean mask / relief), KTX2 (ETC1S) |
 | Studio Small 09 HDRI — `public/textures/hdri/studio_small_09_512.hdr` | Poly Haven (Sergej Majboroda) — https://polyhaven.com/a/studio_small_09 | CC0 | Downscaled to 512×256 |
 | Michroma, Inter, Barlow Condensed — `public/fonts/*` | Vernon Adams, Rasmus Andersson, Jeremy Tribby (Google Fonts) | SIL Open Font License 1.1 | Subset WOFF2 as distributed |
 | Tesla T emblem and wordmark (SVG paths) | Tesla, Inc., via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Tesla_Motors.svg | Trademarks of Tesla, Inc. | Used for identification in an independent, non-commercial concept |
+| SpaceX wordmark (SVG shapes) — `src/components/overlays/spacex.ts` | Space Exploration Technologies Corp., via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:SpaceX_logo_black.svg | Public domain (simple shapes), trademark of SpaceX | Drawn in white; used for identification in an independent, non-commercial concept |
 | Basis Universal transcoder (bundled by three.js) | Binomial LLC | Apache 2.0 | — |
 
-CC BY 4.0 attribution is also shown in the site (“Credits & licences” in the footer).
+Attributions are also shown in the site (“Credits & licences” in the footer). The MIT licence of the
+Roadster model is reproduced in `LICENSES/roadster-2026-MIT.txt`.
 
 ## Sources of the technical figures
 

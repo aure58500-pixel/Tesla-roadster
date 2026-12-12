@@ -38,7 +38,30 @@ export function createCarMaterials(anisotropy: number): CarMaterials {
     let m: THREE.MeshStandardMaterial;
     let glass = false;
     if (n.includes('main_paint') || n.includes('main paint')) return paint;
-    if (n === 'rims') {
+    /* 2026 Roadster (scripts/build-roadster.mjs) — paint changes only the body panels. */
+    if (n.includes('liquid titanium')) return paint;
+    if (n.includes('satin carbon')) {
+      m = new THREE.MeshPhysicalMaterial({ color: '#0b0c0e', metalness: 0.35, roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.18 });
+    } else if (n.includes('smoked bronze')) {
+      glass = true;
+      // "Gold glazed" canopy: dark bronze tint, mirror-like reflections.
+      m = new THREE.MeshPhysicalMaterial({ color: '#2a1c0e', metalness: 0.2, roughness: 0.04, transparent: true, opacity: 0.9, envMapIntensity: 1.7, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.02 });
+    } else if (n.includes('rear light ribbon')) {
+      m = new THREE.MeshPhysicalMaterial({ color: '#3d0006', metalness: 0, roughness: 0.16, emissive: '#ff0a1e', emissiveIntensity: 1.6, clearcoat: 1, clearcoatRoughness: 0.02 });
+      taillights.push(m);
+    } else if (n.includes('white led')) {
+      m = new THREE.MeshStandardMaterial({ color: '#1c1c1e', metalness: 0, roughness: 0.15, emissive: '#ffffff', emissiveIntensity: 2.4 });
+      headlights.push(m);
+    } else if (n.includes('crimson brake')) {
+      m = new THREE.MeshPhysicalMaterial({ color: '#c4001d', metalness: 0.25, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06 });
+    } else if (n.includes('diamond cut')) {
+      // Large dark forged wheels.
+      m = new THREE.MeshPhysicalMaterial({ color: '#2a2d32', metalness: 1, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.15 });
+    } else if (n.includes('performance rubber')) {
+      m = new THREE.MeshStandardMaterial({ color: '#0d0d0e', metalness: 0, roughness: 0.84 });
+    } else if (n.includes('brake steel')) {
+      m = new THREE.MeshStandardMaterial({ color: '#6d7077', metalness: 1, roughness: 0.42 });
+    } else if (n === 'rims') {
       m = new THREE.MeshPhysicalMaterial({ color: '#101012', metalness: 1, roughness: 0.24, clearcoat: 0.7, clearcoatRoughness: 0.12 });
     } else if (n.includes('mirror') || n.includes('chrome')) {
       m = new THREE.MeshStandardMaterial({ color: '#f0f0f0', metalness: 1, roughness: 0.05 });

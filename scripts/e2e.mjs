@@ -91,13 +91,63 @@ const settle = (page, frames = 8) =>
   const reserveTarget = await page.locator('.nav__reserve').getAttribute('target');
   check('Reserve links to the official reservation page in a new tab', reserve === 'https://www.tesla.com/roadster/reserve' && reserveTarget === '_blank', reserve);
   const labels = await page.locator('.nav__link').allTextContents();
-  check('4 section links', labels.length === 4 && /performance/i.test(labels.join()) && /experience/i.test(labels.join()), labels.join(', '));
-  for (const [label, p] of [['Performance', 0.345], ['Technology', 0.545], ['Design', 0.205], ['Experience', 1.0]]) {
+  check('4 section links in order', labels.join(',').toLowerCase() === 'performance,specs,design,experience', labels.join(', '));
+  for (const [label, p] of [['Performance', 0.29], ['Specs', 0.59], ['Design', 0.172], ['Experience', 1.0]]) {
     await page.locator('.nav__link', { hasText: label }).click();
     check(`Nav "${label}" scrolls to p=${p}`, await waitProgress(page, p, 0.01), `p=${(await progressOf(page)).toFixed(3)}`);
     const current = await page.locator('.nav__link[aria-current="true"]').textContent().catch(() => '');
     check(`Nav "${label}" is marked current`, (current ?? '').toLowerCase().includes(label.toLowerCase()), current ?? '');
   }
+
+  /* ── New scenes: Kickflip, curved track, smoke transition, Tesla × SpaceX ─────────── */
+  console.log('[desktop] film');
+  const at = async (p) => {
+    await page.evaluate((v) => window.__exp.go(v), p);
+    await settle(page, 4);
+  };
+  const carState = () =>
+    page.evaluate(() => {
+      const c = window.__scene.getObjectByName('roadster');
+      const up = c.up.clone().set(0, 1, 0).applyQuaternion(c.quaternion);
+      const fwd = c.up.clone().set(1, 0, 0).applyQuaternion(c.quaternion);
+      return { y: c.position.y, up: up.toArray(), fwd: fwd.toArray() };
+    });
+  await at(0.43);
+  const traffic = await page.evaluate(() => {
+    const t = window.__scene.getObjectByName('traffic');
+    return t ? { visible: t.visible, names: t.children.map((c) => c.name) } : null;
+  });
+  check('Kickflip: Model 3, Cybercab, Semi, Cybertruck and Model Y on the track', traffic?.visible && ['model3', 'cybercab', 'semi', 'cybertruck', 'modely'].every((n) => traffic.names.includes(n)), traffic?.names.join(', '));
+  await at(0.39);
+  const ground = await carState();
+  await at(0.44);
+  const flight = await carState();
+  check('Kickflip: the Roadster flies over the Semi (4.05 m tall)', ground.y < 0.2 && flight.y > 5, `y ${ground.y.toFixed(2)} → ${flight.y.toFixed(2)} m`);
+  check('Kickflip: upside down mid-roll', flight.up[1] < -0.5, `up.y ${flight.up[1].toFixed(2)}`);
+  await page.screenshot({ path: join(OUT, 'kickflip-roll.png') });
+  await at(0.49);
+  const landed = await carState();
+  check('Kickflip: full 360° roll, back on its wheels', landed.up[1] > 0.99 && landed.y < 0.2, `up.y ${landed.up[1].toFixed(3)}, y ${landed.y.toFixed(2)}`);
+  await at(0.56);
+  const curve = await carState();
+  check('Curved track: after the 90° turn the nose points up the screen (−Z)', curve.fwd[2] < -0.99, `forward ${curve.fwd.map((v) => v.toFixed(2)).join(', ')}`);
+  await page.screenshot({ path: join(OUT, 'curve-top.png') });
+  await at(0.808);
+  const veil = await page.evaluate(() => {
+    let v = null;
+    window.__scene.traverse((o) => {
+      if (o.renderOrder === 999 && o.material?.uniforms?.uCover) v = { cover: o.material.uniforms.uCover.value, visible: o.visible };
+    });
+    return v;
+  });
+  check('Smoke veil fully opaque at the world switch', veil?.visible && veil.cover > 0.999, JSON.stringify(veil));
+  await at(0.92);
+  await page.waitForTimeout(300);
+  const logos = await page.evaluate(() => ['Tesla', 'SpaceX'].map((n) => +getComputedStyle(document.querySelector(`.ov-earth svg[aria-label="${n}"]`)).opacity));
+  check('TESLA and SPACEX logos both shown over the Earth', logos.every((o) => o > 0.9), logos.join(' / '));
+  await page.screenshot({ path: join(OUT, 'tesla-spacex.png') });
+  await page.evaluate(() => window.__exp.go(1));
+  await waitProgress(page, 1, 0.004);
 
   /* ── Explorer ───────────────────────────────────────────────────────────────────── */
   console.log('[desktop] explorer');
@@ -120,7 +170,8 @@ const settle = (page, frames = 8) =>
       });
       return hex;
     });
-  const expected = { 'Red Multi-Coat': '9e0016', 'Solid Black': '060607', 'Pearl White': 'e9e9e6', Quicksilver: 'b9bcc2' };
+  check('Default paint is silver metallic', (await paintHex()) === 'c4c8ce', `#${await paintHex()}`);
+  const expected = { 'Red Multi-Coat': '9e0016', 'Solid Black': '060607', 'Pearl White': 'e9e9e6', 'Silver Metallic': 'c4c8ce' };
   for (const [label, hex] of Object.entries(expected)) {
     await page.locator(`.swatch[aria-label="${label}"]`).click();
     await page
@@ -190,7 +241,7 @@ const settle = (page, frames = 8) =>
   await page.locator('.link-btn', { hasText: 'Credits' }).click();
   await page.waitForTimeout(300);
   const credits = await page.locator('.credits li').count();
-  check('Credits dialog lists every third-party asset', credits >= 7, `${credits} entries`);
+  check('Credits dialog lists every third-party asset', credits >= 8, `${credits} entries`);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
   check('Escape closes the credits', (await page.locator('.credits').count()) === 0);
@@ -235,8 +286,8 @@ const settle = (page, frames = 8) =>
   await page.waitForTimeout(400);
   check('Burger opens the menu', (await page.locator('#mobile-menu').isHidden()) === false);
   await page.screenshot({ path: join(OUT, 'mobile-menu.png') });
-  await page.locator('.nav__menu-link', { hasText: 'Technology' }).click();
-  check('Menu link navigates and closes the menu', (await waitProgress(page, 0.545, 0.01)) && (await page.locator('#mobile-menu').isHidden()), `p=${(await progressOf(page)).toFixed(3)}`);
+  await page.locator('.nav__menu-link', { hasText: 'Specs' }).click();
+  check('Menu link navigates and closes the menu', (await waitProgress(page, 0.59, 0.01)) && (await page.locator('#mobile-menu').isHidden()), `p=${(await progressOf(page)).toFixed(3)}`);
   const href = await page.locator('.nav__reserve').getAttribute('href');
   check('Reserve visible on mobile', (await page.locator('.nav__reserve').isVisible()) && href.includes('tesla.com/roadster/reserve'));
   await context.close();

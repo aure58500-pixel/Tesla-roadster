@@ -5,7 +5,9 @@ import { useGLTF, ContactShadows } from '@react-three/drei';
 import { ASSETS, CAR, GRAPHICS, PAINTS, T } from '../../config/experience';
 import { progress, useExperience } from '../../store/experience';
 import { assetUrl, parseLineData, withKTX2 } from '../../utils/loaders';
-import { carRevealState, carX } from '../../animations/choreography';
+import { carRevealState } from '../../animations/choreography';
+import { carArcLength, carPose, type KickflipState } from '../../animations/film';
+import { RoadsterThrusters } from './RoadsterThrusters';
 import { createDrawingMaterial, createWireMaterial } from '../../shaders/drawing';
 import { revealUniforms } from '../../shaders/reveal';
 import { createCarMaterials } from './materials';
@@ -14,15 +16,15 @@ import { carSpacePose, isSpacePhase } from '../../animations/space';
 import { registerPaint } from './paint';
 import gsap from 'gsap';
 
-/** GLB scene-root space → car space (ground at y = 0, axle midpoint at the origin). */
-const MODEL_OFFSET = new THREE.Vector3(-0.017, 0.0095, -0.072);
+/** GLB scene-root space → car space: the 2026 model is already re-rooted (ground y = 0, axles centred). */
+const MODEL_OFFSET = new THREE.Vector3(0, 0, 0);
 /** Objects on this layer are drawn by the main camera but ignored by the contact-shadow camera. */
 export const OVERLAY_LAYER = (() => {
   const l = new THREE.Layers();
   l.set(1);
   return l;
 })();
-const WHEEL_RE = /Wheel(Ft|Bk)(L|R)$/i;
+const WHEEL_RE = /^Wheel_(FL|FR|RL|RR)$/;
 
 interface Wheel {
   node: THREE.Object3D;
@@ -97,32 +99,35 @@ export function Roadster() {
 
   const _inv = useMemo(() => new THREE.Matrix4(), []);
   const _q = useMemo(() => new THREE.Quaternion(), []);
-  const axisX = useMemo(() => new THREE.Vector3(1, 0, 0), []);
+  const axisZ = useMemo(() => new THREE.Vector3(0, 0, 1), []);
+  const kf = useMemo<KickflipState>(() => ({ lift: 0, roll: 0, pitch: 0, thrust: 0, compression: 0, active: false }), []);
   const wheelAngle = useRef(0);
-  const lastX = useRef(0);
+  const lastS = useRef(0);
 
   useFrame((state) => {
-    const p = progress.current;
+    const film = progress.current;
+    const p = progress.story; // the reveal, lights and drawing are authored in story time
     const reduced = useExperience.getState().reducedMotion;
 
-    /* Placement: story track, or floating in space for the last scenes. */
-    if (isSpacePhase(p)) {
-      carSpacePose(p, state.clock.elapsedTime, root.current, state.size.width / Math.max(1, state.size.height));
+    /* Placement: on the curved track (with the Kickflip), or floating in space at the end. */
+    if (isSpacePhase(film)) {
+      carSpacePose(film, state.clock.elapsedTime, root.current, state.size.width / Math.max(1, state.size.height));
+      kf.lift = 0;
     } else {
-      root.current.position.set(carX(p), 0, 0);
-      root.current.quaternion.identity();
+      carPose(film, root.current.position, root.current.quaternion, kf);
       root.current.scale.setScalar(1);
     }
-    const inStory = p < 0.64 || isSpacePhase(p);
+    const inStory = p < 0.64 || isSpacePhase(film);
     root.current.visible = inStory;
 
     /* Wheels — rotation derived from the distance actually travelled (no sliding). */
-    const x = carX(p);
-    wheelAngle.current += (x - lastX.current) / CAR.wheelRadius;
-    lastX.current = x;
-    if (isSpacePhase(p)) wheelAngle.current += reduced ? 0 : 0.002;
+    const s = carArcLength(film);
+    wheelAngle.current += (s - lastS.current) / CAR.wheelRadius;
+    lastS.current = s;
+    if (isSpacePhase(film)) wheelAngle.current += reduced ? 0 : 0.002;
     for (const w of car.wheels) {
-      _q.setFromAxisAngle(axisX, wheelAngle.current);
+      // Wheel axes are local Z in the 2026 model; rolling forward is a negative rotation.
+      _q.setFromAxisAngle(axisZ, -wheelAngle.current);
       w.node.quaternion.copy(w.base).multiply(_q);
     }
 
@@ -134,7 +139,7 @@ export function Roadster() {
     modelSpace.current.updateWorldMatrix(true, false);
     _inv.copy(modelSpace.current.matrixWorld).invert();
     revealUniforms.uRvCarInv.value.copy(_inv);
-    const envBoost = isSpacePhase(p) ? 1 : rv.env;
+    const envBoost = isSpacePhase(film) ? 1 : rv.env;
     for (const m of car.materials.all) m.envMapIntensity = (m.userData.env ?? (m.userData.env = m.envMapIntensity)) * envBoost;
 
     /* Lights: daytime running lights once built, taillights glow in the rear reveal. */
@@ -161,7 +166,8 @@ export function Roadster() {
 
     car.occluder.visible = p < T.linesOut[1] + 0.01;
     (shadow.current.children[0] as THREE.Object3D | undefined)?.traverse(() => undefined);
-    const shadowOpacity = smoothstep(T.materialize[0] + 0.03, T.materialize[1], p) * (isSpacePhase(p) ? 0 : 1);
+    // The baked contact shadow belongs to the ground: it fades as soon as the wheels leave the track.
+    const shadowOpacity = smoothstep(T.materialize[0] + 0.03, T.materialize[1], p) * (isSpacePhase(film) ? 0 : 1) * (1 - smoothstep(0.03, 0.45, kf.lift));
     shadow.current.visible = shadowOpacity > 0.01;
     shadow.current.userData.opacity = shadowOpacity;
     shadow.current.traverse((o) => {
@@ -193,6 +199,8 @@ export function Roadster() {
           color="#000000"
         />
       </group>
+      {/* Cold-gas jets at the model's thruster nozzles (car frame: nose +X). */}
+      <RoadsterThrusters />
     </group>
   );
 }

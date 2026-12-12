@@ -35,6 +35,32 @@ Journal de bord et point de reprise. Chaque étape laisse le projet dans un éta
 - [ ] Limite : FPS réels non mesurables (pas de GPU dans le bac à sable, rendu logiciel SwiftShader).
 - [ ] Limite : le modèle 3D reste le prototype 2017 (aucun modèle 2026 détaillé sous licence libre accessible).
 
+## V2 — Roadster 2026, Kickflip, piste incurvée, Starship, fumée, TESLA × SPACEX (12/12/2026)
+
+- **Modèle 2026** : modèle procédural original du design révélé le 15/10/2026 (carrosserie en coin,
+  verrière bronze, bandeau lumineux arrière continu, 4 propulseurs arrière + 4 sous le plancher),
+  par Gisela Torres, licence **MIT** (github.com/0GiS0/tesla-roadster-demo). Les modèles 2026 de
+  Sketchfab (CC BY) exigent un compte pour le téléchargement ; le modèle CGTrader est payant.
+  `scripts/build-roadster.mjs` ajoute un aileron arrière en carbone, recadre le modèle (nez +Z,
+  sol y = 0) et le compresse (200 Ko au lieu de 5 Mo). Il sert partout : dessin (lignes
+  régénérées), filaire, révélation, Kickflip, piste, espace, configurateur, version sans WebGL.
+  Limite : moins détaillé qu'un modèle CAO ; ce n'est pas une donnée officielle.
+- **Timeline** : `src/animations/film.ts` — progression « film » (12 scènes) et correspondance avec
+  la timeline « story » des scènes existantes (clés conservées). SR-71 retiré.
+- **Kickflip (0,36–0,50)** : propulseurs à gaz froid (jets clairs, traînées de vapeur, gaz projeté au
+  décollage), décollage, survol d'un Model 3, d'un Cybercab, d'un Tesla Semi blanc, d'un Cybertruck
+  et d'un Model Y (modèles d'étude procéduraux, profils aux proportions publiées), tonneau complet de
+  360° par quaternions autour du centre de masse, atterrissage avec compression.
+- **Piste incurvée (0,50–0,56)** : vraie géométrie (dalle paramétrique, virage de 90° calculé dans le
+  vertex shader), la voiture suit la surface (cap 0 → 90°), la caméra monte à la verticale. Le monde
+  du logo est tourné de 90° autour de Y (`src/animations/world.ts`) pour s'y raccorder.
+- **Starship** : traversée complète du logo, flamme principale (volumes de révolution, fBm 3D,
+  ondulation thermique), nuages d'échappement, voile de fumée plein écran opaque au moment du
+  changement de monde (en plus du recouvrement par la coque, toujours vérifié à 100 %).
+- **Espace** : Terre à gauche, TESLA (emblème + logotype) devant la Terre, SPACEX à droite, mention
+  « concept indépendant » ; la Roadster n'entre qu'après les logos.
+- Navigation : PERFORMANCE · SPECS · DESIGN · EXPERIENCE ; peinture argent par défaut.
+
 ## Mise en ligne GitHub Pages — écran blanc corrigé (12/12/2026)
 
 - **Cause** : GitHub Pages publiait le `index.html` source (premier déploiement en mode « Deploy from a

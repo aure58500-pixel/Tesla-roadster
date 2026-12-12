@@ -40,13 +40,13 @@ const scene = doc.getRoot().listScenes()[0];
 /** Drawing group for a part: lower = drawn earlier. null = excluded. */
 function groupOf(meshName, matName) {
   const s = `${meshName} ${matName}`.toLowerCase();
-  if (/interior|seats|licence plate light/.test(s)) return null;
-  if (/main paint/.test(s)) return 0; // body contours
-  if (/glass mid tint|glass tint max/.test(s)) return 1; // glasshouse / roof
-  if (/headlights|glass clear|glass amber|indicator/.test(s)) return 2; // lights
-  if (/rims|thread|sidewall|brake disc|calipers/.test(s)) return 3; // wheels
-  if (/mirror|chrome/.test(s)) return 4; // mirrors & brightwork
-  return 5; // aero details: diffuser, vents, carbon, trims
+  if (/interior|seats|licence plate light|undertray/.test(s)) return null;
+  if (/mirror/.test(s)) return 4; // mirrors & brightwork
+  if (/wheel_|rubber|forged alloy|brake/.test(s)) return 3; // wheels
+  if (/light ribbon|led blades|headlight/.test(s)) return 2; // lights
+  if (/glass|canopy|beltline/.test(s)) return 1; // glasshouse / roof
+  if (/body_sculpted|titanium/.test(s)) return 0; // body contours
+  return 5; // aero details: wing, diffuser, splitter, thrusters, carbon trims
 }
 
 const parts = [];
