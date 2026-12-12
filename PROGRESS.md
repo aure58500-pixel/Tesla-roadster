@@ -35,6 +35,21 @@ Journal de bord et point de reprise. Chaque étape laisse le projet dans un éta
 - [ ] Limite : FPS réels non mesurables (pas de GPU dans le bac à sable, rendu logiciel SwiftShader).
 - [ ] Limite : le modèle 3D reste le prototype 2017 (aucun modèle 2026 détaillé sous licence libre accessible).
 
+## Mise en ligne GitHub Pages — écran blanc corrigé (12/12/2026)
+
+- **Cause** : GitHub Pages publiait le `index.html` source (premier déploiement en mode « Deploy from a
+  branch »). Ce fichier charge `/src/main.tsx`, qui n'existe pas en ligne (404) : rien ne s'affichait.
+  Le workflow ne se déclenchait que sur `main`, branche absente du dépôt : le vrai build n'a jamais
+  été publié.
+- **Corrections** : workflow déclenché par tout push sur la branche par défaut (quel que soit son nom)
+  et à la demande (Actions → Run workflow), actions à jour, Node 24 ; `npm run build` lance
+  `scripts/check-dist.mjs` (refuse un build non publiable) ; garde de démarrage dans `index.html`
+  (message au lieu d'une page vide) ; error boundary autour de la scène 3D (version statique en cas
+  d'échec) ; texte du bandeau dessiné même si la police ne charge pas ; contextes WebGL de détection
+  libérés (limite de Safari iOS).
+- **Vérifié** : `scripts/resilience.mjs` (4/4) — site construit OK, source non construite → message
+  explicite, modèle 3D indisponible → version statique, script indisponible → message.
+
 ## Transition blanc → espace (scène 06)
 
 - `src/animations/space.ts` : clés caméra / vaisseau, `P_CUT`, `shipPose`, `shipThrust`, `shipEnvMix`.

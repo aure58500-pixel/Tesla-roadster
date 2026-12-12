@@ -13,6 +13,7 @@ import { GenesisOverlay } from './components/overlays/GenesisOverlay';
 import { EarthOverlay, RevealOverlay, SpeedHud, TechOverlay } from './components/overlays/StoryOverlays';
 import { StoryContent } from './components/StoryContent';
 import { Fallback } from './components/Fallback';
+import { SceneErrorBoundary } from './components/SceneErrorBoundary';
 
 /** Entrance choreography once the first frame is ready (time-based, plays once). */
 function useIntro() {
@@ -56,7 +57,9 @@ export function App() {
   return (
     <>
       <div className="stage">
-        <Experience />
+        <SceneErrorBoundary>
+          <Experience />
+        </SceneErrorBoundary>
       </div>
       <main id="story" style={{ height: `${length}vh` }}>
         <StoryContent />
