@@ -1,0 +1,8 @@
+node_modules/
+dist/
+shots/
+*.log
+.DS_Store
+.vite/
+# Raw downloads used by scripts/build-assets.mjs (re-fetch with `npm run assets:fetch`)
+assets-src/
