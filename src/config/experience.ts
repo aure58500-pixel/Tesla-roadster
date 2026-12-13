@@ -127,7 +127,7 @@ export const TRACK = {
   /** Along Z: narrow while it is the band (scenes 02–03), wider once it is the vertical track. */
   bandWidth: 9,
   width: 13, // the "vertical rectangle" seen from above (scene 04)
-  height: 7, // vertical faces — the red band
+  height: 40, // vertical faces — the red band (deep enough to fill tall portrait frames)
   startX: -3.35, // end face, just behind the rear bumper
   length: 1400,
   /** Width of the line the track narrows into (= stem of the T, in metres; see LOGO.stemWidth). */
