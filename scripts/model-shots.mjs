@@ -28,7 +28,7 @@ page.on('console', (m) => m.type() === 'error' && console.log('console', m.text(
 for (const name of models) {
   for (const el of elevations) {
     for (const az of azimuths) {
-      await page.goto(`${URL}?viewer=${name}&az=${az}&el=${el}${args.dist ? `&dist=${args.dist}` : ''}${args.vp ? `&vp=${args.vp}` : ''}${args.src ? `&src=${args.src}` : ''}`);
+      await page.goto(`${URL}?viewer=${name}&az=${az}&el=${el}${args.dist ? `&dist=${args.dist}` : ''}${args.vp ? `&vp=${args.vp}` : ''}${args.src ? `&src=${args.src}` : ''}${args.target ? `&tx=${args.target.split(',')[0]}&ty=${args.target.split(',')[1]}&tz=${args.target.split(',')[2]}` : ''}`);
       await page.waitForFunction(() => window.__exp?.state().ready === true);
       await page.waitForTimeout(400);
       const f0 = await page.evaluate(() => window.__frames ?? 0);

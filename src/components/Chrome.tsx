@@ -152,6 +152,11 @@ export function Credits() {
               <a href={c.url} target="_blank" rel="noopener noreferrer">
                 {c.url.replace(/^https?:\/\//, '')}
               </a>
+              {c.licenseUrl && (
+                <a href={c.licenseUrl} target="_blank" rel="noopener noreferrer">
+                  Licence: {c.licenseUrl.replace(/^https?:\/\//, '')}
+                </a>
+              )}
               {c.note && <em>{c.note}</em>}
             </li>
           ))}

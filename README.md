@@ -16,7 +16,7 @@ explored in 3D.
 | 01 | Genesis | The side elevation of the 2026 car is traced line by line from its 3D model, with dimension lines |
 | 02 | Reveal | Wireframe, clay, then silver paint; the camera drops behind the car onto a red band carrying the figures |
 | 03 | Performance | Rotation to a perfect profile, speedometer and 0–60 timer, the car accelerates |
-| 04 | Kickflip | Cold-gas thrusters fire, the car takes off over a Model 3, Cybercab, Semi, Cybertruck and Model Y, rolls 360° and lands |
+| 04 | Kickflip | Cold-gas thrusters fire in white vapour clouds, the car takes off over a Model 3, Cybercab, Semi, Cybertruck and Model Y, rolls 360° (side jets start and stop the roll) and lands on a braking burst |
 | 05 | The Curve | The red track bends 90° (real geometry) while the camera cranes up; the car follows it |
 | 06 | Aerial | Seen from above, the car drives up an immense red band, which narrows to a line |
 | 07 | Signature | The line becomes the stem of the T; the wordmark builds from its real SVG shapes |
@@ -41,14 +41,18 @@ npm run preview    # serves dist/ on http://localhost:4173
 ```
 
 Asset pipeline (optional — `public/` is ready to use): `npm run assets:fetch` downloads the sources
-into `assets-src/`; `node scripts/build-assets.mjs roadster` rebuilds the 2026 Roadster (adds the rear
-wing, re-roots and compresses it), its drawing lines and the fallback drawing; the other targets
-rebuild the Starship and the Earth textures (KTX2, needs `toktx` from KTX-Software 4.4).
+into `assets-src/`. The Roadster source cannot be fetched by script (Sketchfab requires a free
+account): download the GLB of [“Tesla Roadtser 2026”](https://sketchfab.com/3d-models/tesla-roadtser-2026-7630c9fe842d4f5ea86fc1f122753b89)
+to `assets-src/roadster-sketchfab/tesla_roadtser_2026.glb`. `node scripts/build-assets.mjs roadster`
+then rebuilds the car (real scale, wheels cut out on their hubs, simplified, WebP atlas), its drawing
+lines and the fallback drawing; the other targets rebuild the Starship and the Earth textures (KTX2,
+needs `toktx` from KTX-Software 4.4).
 
 ## Quality tiers and accessibility
 
 - Automatic tier (`high` / `medium` / `low`) from the GPU, memory and form factor, refined at runtime by
-  dynamic resolution. Low tier: lighter car model (231 k triangles), smaller Earth textures, no bloom.
+  dynamic resolution. Low tier: smaller Earth textures, fewer stars and smoke puffs, no bloom. The car
+  model is the same on every tier (155 k triangles, 2.9 MB).
   Force one with `?tier=low|medium|high`.
 - `prefers-reduced-motion`: no smooth-scroll inertia, no pointer parallax, no speed effects; the drawing
   is shown complete; every scene stays reachable by scrolling.
@@ -74,7 +78,9 @@ the static version. `resilience.mjs` checks these cases.
 
 `e2e.mjs` checks navigation, the Reserve / Discover links, the 4 paints, the 5 viewpoints, zoom,
 Ctrl + wheel, drag orbit, reset, specifications, credits, mobile menu, fast scrolling both ways,
-resizing, reduced motion and the no-WebGL fallback. Software rendering cannot measure real frame rates.
+resizing, reduced motion, the no-WebGL fallback, and the Kickflip mechanics: the wheels roll about
+their axle in the driving direction, the front wheels steer in the curve, and thruster vapour is
+emitted at lift-off and touchdown. Software rendering cannot measure real frame rates.
 
 ## Deployment
 
@@ -92,9 +98,12 @@ The build uses relative URLs (`base: './'`), so `dist/` works at a domain root o
 
 ## Sources and licences
 
-3D models (MIT / CC BY 4.0), NASA imagery (public domain), Poly Haven HDRI (CC0), fonts (OFL), and the
+3D models (CC BY 4.0), NASA imagery (public domain), Poly Haven HDRI (CC0), fonts (OFL), and the
 sources of every technical figure are listed in [ASSETS_LICENSES.md](ASSETS_LICENSES.md). The Roadster
-is an original procedural model of the 2026 design (MIT, by Gisela Torres): faithful in its main lines
-(wedge body, bronze canopy, light ribbon, thrusters) but not official 3D data, and less detailed than a
-production CAD model. The five other Teslas are study models built from their published proportions.
-Code: MIT ([LICENSE](LICENSE)).
+is “Tesla Roadtser 2026” by asiphy007 (Sketchfab, CC BY 4.0, attribution and changes in
+[LICENSES/roadster-2026-CC-BY-4.0.txt](LICENSES/roadster-2026-CC-BY-4.0.txt)). The source is a single
+fused mesh with one baked colour atlas; this project scales it to real size (tyre radius 0.36 m,
+4.83 m long, 2.94 m wheelbase), cuts the four wheels out so they roll and steer, and derives the paint,
+glass, light and rubber shading from the atlas. It is faithful in its main lines but is not official 3D
+data, and is less detailed than a production CAD model. The five other Teslas are study models built
+from their published proportions. Code: MIT ([LICENSE](LICENSE)).

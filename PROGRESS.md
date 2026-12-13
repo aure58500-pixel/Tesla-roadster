@@ -1,7 +1,7 @@
 # PROGRESS — Tesla Roadster cinematic WebGL experience
 
 Journal de bord et point de reprise. Chaque étape laisse le projet dans un état fonctionnel
-(`npm run dev` / `npm run build`). Dernière mise à jour : 12/12/2026.
+(`npm run dev` / `npm run build`). Dernière mise à jour : 13/12/2026.
 
 ## État actuel
 
@@ -33,7 +33,52 @@ Journal de bord et point de reprise. Chaque étape laisse le projet dans un éta
       WebP 110 Ko générée depuis les lignes du modèle.
 - [x] Build de production, README, LICENSE, ASSETS_LICENSES.md, Netlify / Vercel / GitHub Pages, ZIP.
 - [ ] Limite : FPS réels non mesurables (pas de GPU dans le bac à sable, rendu logiciel SwiftShader).
-- [ ] Limite : le modèle 3D reste le prototype 2017 (aucun modèle 2026 détaillé sous licence libre accessible).
+- [x] Modèle 3D du design 2026 : « Tesla Roadtser 2026 » (asiphy007, CC BY 4.0), voir ci-dessous.
+
+## V2.1 — Modèle Sketchfab, roues, fumée des propulseurs (13/12/2026)
+
+- **Modèle** : « Tesla Roadtser 2026 » (titre d'origine) par asiphy007, Sketchfab, **CC BY 4.0**
+  (vérifié dans les métadonnées du GLB et l'API Sketchfab). Fichier fourni par l'utilisateur, car le
+  téléchargement exige un compte ; il n'est pas redistribué (`assets-src/` est ignoré par git). Source :
+  un seul maillage de 500 000 triangles, une seule texture « cuite » 2048² en émissif, nez vers +Z.
+- `scripts/build-roadster.mjs` : rayon des pneus mesuré (cercle RANSAC de la bande de roulement),
+  échelle réelle (rayon 0,36 m → 4,83 m de long, empattement 2,94 m, 1,28 m de haut), repère voiture
+  (+X avant), 4 roues découpées en nœuds `Wheel_*` centrés sur les moyeux, simplification qui tient
+  compte des UV (500 k → 155 k triangles), atlas en couleur de base WebP 2048, Meshopt : 2,9 Mo.
+  L'attribution CC BY est écrite dans le GLB (`asset.copyright`, `asset.extras`).
+- Variante légère (63 k triangles, 1,1 Mo) essayée pour le niveau `low` puis abandonnée : la peinture
+  paraissait froissée dans les reflets. Un seul modèle pour tous les niveaux.
+- **Matériaux** déduits de l'atlas dans le shader (`applyReveal` + `extra`) : texels clairs et neutres
+  = peinture choisie (argent par défaut), texels sombres = vitrage / garnitures, texels rouges = feux
+  arrière émissifs. Changer de peinture ne modifie ni les pneus, ni les jantes, ni les vitres.
+- **Roues (bug)** : les nœuds de roue avaient une rotation de base et la rotation était appliquée
+  autour d'un axe local : elles tournaient autour de la verticale. Correction :
+  `quaternion = braquage(Y) · rotation(Z) · base`, sens de marche vérifié, rotation visible plafonnée
+  (pas d'effet stroboscopique), disque de flou de mouvement, braquage des roues avant ≈ 12° dans le
+  virage (atan(empattement / rayon)).
+- **Fumée des propulseurs**, d'après le clip Tesla « The Kickflip » (analyse image par image de
+  Skill-Lync, 10 buses à air comprimé) : poussée arrière avant le décollage, 4 jets d'angle au
+  décollage, jets droits pour lancer le tonneau et gauches pour l'arrêter (tonneau centré au-dessus du
+  Semi), freinage par les jets d'angle avant l'atterrissage. Bouffées de vapeur blanche calculées à
+  partir de la progression (réversibles au défilement), qui s'étalent au sol. Aucune flamme.
+- Bord des bouffées corrigé (`puffs.ts`) : un lobe coupé par le bord du quad dessinait une ligne
+  droite blanche sur la piste rouge.
+- Dessin (lignes), version sans WebGL (élévation latérale) et repères de cotes régénérés depuis le
+  nouveau modèle. Crédits : lien vers la licence CC BY 4.0 ajouté ;
+  `LICENSES/roadster-2026-CC-BY-4.0.txt` (attribution, modifications, texte complet de la licence).
+- **Tests (build de production, Chromium headless + SwiftShader)** : `e2e.mjs` 60/60, 0 erreur JS,
+  0 requête en échec (dont : roues qui roulent autour de leur axe dans le sens de marche, braquage
+  11,8°, 54 bouffées au décollage, 70 à l'atterrissage, tonneau complet, survol du Semi) ;
+  `resilience.mjs` 4/4 ; `coverage.mjs` : coupe vers l'espace couverte à 100 % sur 8 résolutions ;
+  captures desktop, mobile, Android et tablette sans erreur.
+- Limites : modèle moins détaillé qu'une CAO (maillage unique, texture cuite, quelques plis visibles
+  dans les reflets) ; FPS réels non mesurés (pas de GPU) ; Safari (WebKit) non testé.
+- Point ouvert : en émulation iPhone de Chromium (390×844), une ligne de cote rouge du dessin reste
+  parfois affichée au-dessus de la voiture vers p = 0,10–0,12, surtout après un saut programmatique
+  (la plupart des essais du scénario des captures, 1 fois sur 2 en défilement par pas de 0,004). Le DOM
+  est correct à ce moment (calque des cotes à opacité 0) et la ligne disparaît au rafraîchissement
+  suivant. Cause non identifiée ; non observée en Android, tablette ni desktop, ni sur le site V2
+  (2 essais).
 
 ## V2 — Roadster 2026, Kickflip, piste incurvée, Starship, fumée, TESLA × SPACEX (12/12/2026)
 
@@ -100,11 +145,10 @@ Retirées : « > 210 mph Performance » (document fuité), mention « EPA », «
 
 ## Décisions clés
 
-1. **Modèle de la voiture** : « Tesla Roadster 2020 » par metarex.4d (CC-BY-4.0), récupéré depuis un
-   miroir GitHub qui redistribue l'export Sketchfab original avec son `license.txt`. Il représente le
-   **prototype de 2017**. Le design de série révélé le 15/10/2026 n'existe sous licence libre que sur
-   Sketchfab (téléchargement avec compte) et en versions bien moins détaillées. Le site l'indique.
-2. **Engins** : SR-71 Blackbird (helijah, CC-BY-4.0) ; Starship SN24 (clarence365, CC-BY-4.0).
+1. **Modèle de la voiture** : V1 = « Tesla Roadster 2020 » (metarex.4d, prototype 2017) ; V2 = modèle
+   procédural MIT de Gisela Torres ; depuis V2.1 = « Tesla Roadtser 2026 » (asiphy007, CC BY 4.0),
+   fourni par l'utilisateur car Sketchfab exige un compte pour le téléchargement.
+2. **Engins** : Starship SN24 (clarence365, CC-BY-4.0). Le SR-71 a été retiré en V2.
 3. **Terre** : NASA Blue Marble Next Generation, Black Marble 2016, nuages Blue Marble, GEBCO.
 4. **Tone mapping** : Khronos PBR Neutral, couleurs de marque pré-compensées (`toneCompensated`).
 5. **Pipeline** : gltf-transform + meshoptimizer, textures KTX2 (toktx 4.4.2 dans `../tools`).

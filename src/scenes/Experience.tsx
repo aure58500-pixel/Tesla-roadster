@@ -14,7 +14,7 @@ import { Effects } from './Effects';
 import { SpeedLines } from './SpeedLines';
 import { Wordmark3D } from './logo/Wordmark3D';
 import { TrafficVehicles } from './TrafficVehicles';
-import { VaporTrails } from './VaporTrails';
+import { ThrusterSmoke } from './ThrusterSmoke';
 import { VolumetricSmoke } from './VolumetricSmoke';
 import { Starship } from './Starship';
 import { Earth } from './Earth';
@@ -123,7 +123,7 @@ export function Experience() {
       {ready && (
         <Suspense fallback={null}>
           <TrafficVehicles />
-          <VaporTrails />
+          <ThrusterSmoke />
           <VolumetricSmoke />
           <Starship />
           <Earth />

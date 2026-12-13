@@ -22,7 +22,14 @@ export const revealUniforms = {
   uRvEmissive: { value: 1 },
 };
 
-export function applyReveal(material: THREE.MeshStandardMaterial, opts: { glass?: boolean; emissive?: boolean } = {}) {
+/**
+ * `extra` runs after the reveal patch on the same shader (e.g. the atlas shading of the 2026 model);
+ * its code inserted right after an include runs before the reveal's own code at that include.
+ */
+export function applyReveal(
+  material: THREE.MeshStandardMaterial,
+  opts: { glass?: boolean; emissive?: boolean; extra?: (shader: THREE.WebGLProgramParametersWithUniforms) => void; key?: string } = {},
+) {
   material.polygonOffset = true;
   material.polygonOffsetFactor = 1;
   material.polygonOffsetUnits = 1;
@@ -95,8 +102,9 @@ export function applyReveal(material: THREE.MeshStandardMaterial, opts: { glass?
           material.clearcoat *= (1.0 - uRvClay);
         #endif`,
       );
+    opts.extra?.(shader);
   };
-  material.customProgramCacheKey = () => `reveal-${opts.glass ? 'g' : 's'}`;
+  material.customProgramCacheKey = () => `reveal-${opts.glass ? 'g' : 's'}${opts.key ? `-${opts.key}` : ''}`;
   material.needsUpdate = true;
   return material;
 }
