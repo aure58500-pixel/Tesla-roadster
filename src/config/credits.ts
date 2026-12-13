@@ -1,15 +1,17 @@
 /** Third-party assets shown in the in-site credits dialog (full list in ASSETS_LICENSES.md). */
 export const CREDITS = [
   {
-    title: 'Roadster 3D model (2026 design, original procedural model)',
-    author: 'Gisela Torres (@0GiS0) — tesla-roadster-demo',
-    license: 'MIT — rear wing added, re-materialised, Meshopt-compressed',
-    url: 'https://github.com/0GiS0/tesla-roadster-demo',
+    title: '“Tesla Roadtser 2026” 3D model',
+    author: 'asiphy007',
+    license: 'CC BY 4.0 — rescaled, wheels separated, simplified, PBR-shaded, Meshopt/WebP-compressed',
+    licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    url: 'https://sketchfab.com/3d-models/tesla-roadtser-2026-7630c9fe842d4f5ea86fc1f122753b89',
   },
   {
     title: '“SpaceX Starship SN24 Superheavy BN7” 3D model',
     author: 'clarence365',
     license: 'CC BY 4.0 — booster removed, re-materialised',
+    licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
     url: 'https://sketchfab.com/3d-models/spacex-starship-sn24-superheavy-bn7-cb1b096d64b443ef9f87dd0cf960cf47',
   },
   {

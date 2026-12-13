@@ -38,29 +38,25 @@ export function createCarMaterials(anisotropy: number): CarMaterials {
     let m: THREE.MeshStandardMaterial;
     let glass = false;
     if (n.includes('main_paint') || n.includes('main paint')) return paint;
-    /* 2026 Roadster (scripts/build-roadster.mjs) — paint changes only the body panels. */
-    if (n.includes('liquid titanium')) return paint;
-    if (n.includes('satin carbon')) {
-      m = new THREE.MeshPhysicalMaterial({ color: '#0b0c0e', metalness: 0.35, roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.18 });
-    } else if (n.includes('smoked bronze')) {
-      glass = true;
-      // "Gold glazed" canopy: dark bronze tint, mirror-like reflections.
-      m = new THREE.MeshPhysicalMaterial({ color: '#2a1c0e', metalness: 0.2, roughness: 0.04, transparent: true, opacity: 0.9, envMapIntensity: 1.7, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.02 });
-    } else if (n.includes('rear light ribbon')) {
-      m = new THREE.MeshPhysicalMaterial({ color: '#3d0006', metalness: 0, roughness: 0.16, emissive: '#ff0a1e', emissiveIntensity: 1.6, clearcoat: 1, clearcoatRoughness: 0.02 });
-      taillights.push(m);
-    } else if (n.includes('white led')) {
-      m = new THREE.MeshStandardMaterial({ color: '#1c1c1e', metalness: 0, roughness: 0.15, emissive: '#ffffff', emissiveIntensity: 2.4 });
-      headlights.push(m);
-    } else if (n.includes('crimson brake')) {
-      m = new THREE.MeshPhysicalMaterial({ color: '#c4001d', metalness: 0.25, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06 });
-    } else if (n.includes('diamond cut')) {
-      // Large dark forged wheels.
-      m = new THREE.MeshPhysicalMaterial({ color: '#2a2d32', metalness: 1, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.15 });
-    } else if (n.includes('performance rubber')) {
-      m = new THREE.MeshStandardMaterial({ color: '#0d0d0e', metalness: 0, roughness: 0.84 });
-    } else if (n.includes('brake steel')) {
-      m = new THREE.MeshStandardMaterial({ color: '#6d7077', metalness: 1, roughness: 0.42 });
+    /* 2026 Roadster (asiphy007, scripts/build-roadster.mjs): one baked colour atlas for everything.
+       The body shares the paint material, shaded region by region from the atlas (atlasBody). */
+    if (n.includes('roadster body (atlas)')) {
+      paint.map = o.map ?? null;
+      if (paint.map) {
+        paint.map.colorSpace = THREE.SRGBColorSpace;
+        paint.map.anisotropy = anisotropy;
+      }
+      paint.needsUpdate = true;
+      if (!taillights.includes(paint)) taillights.push(paint);
+      return paint;
+    }
+    if (n.includes('roadster wheels (atlas)')) {
+      m = new THREE.MeshPhysicalMaterial({ map: o.map ?? null, color: '#ffffff', metalness: 0.75, roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.2 });
+      if (m.map) m.map.anisotropy = anisotropy;
+      m.name = name;
+      applyReveal(m, { extra: atlasWheels, key: 'wheels-atlas' });
+      all.push(m);
+      return m;
     } else if (n === 'rims') {
       m = new THREE.MeshPhysicalMaterial({ color: '#101012', metalness: 1, roughness: 0.24, clearcoat: 0.7, clearcoatRoughness: 0.12 });
     } else if (n.includes('mirror') || n.includes('chrome')) {
@@ -146,7 +142,10 @@ export function createCarMaterials(anisotropy: number): CarMaterials {
     return m;
   };
 
-  applyReveal(paint);
+  // White emissive driven by emissiveIntensity: the atlas patch keeps it on the red lamps only.
+  paint.emissive.set('#ffffff');
+  paint.emissiveIntensity = 0;
+  applyReveal(paint, { extra: atlasBody, key: 'body-atlas' });
   return {
     paint,
     headlights,
@@ -161,4 +160,84 @@ export function createCarMaterials(anisotropy: number): CarMaterials {
       return m;
     },
   };
+}
+
+/**
+ * Shading of the 2026 model's baked colour atlas. Without the atlas (USE_MAP undefined) both
+ * patches are no-ops, so the materials also work with untextured models.
+ *  • Body: light, neutral texels are paint (they take the paint colour and its metal / clearcoat,
+ *    keeping the atlas' panel shading); dark texels are glass and trim (glossy above the waist,
+ *    satin on the sills and diffuser); red texels are the lamps, lit by the emissive intensity.
+ *  • Wheels: light texels are the metal aero covers, dark ones rubber and spokes.
+ */
+function atlasBody(shader: THREE.WebGLProgramParametersWithUniforms) {
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nfloat atlasPaint = 0.0; float atlasRed = 0.0; vec3 atlasTexel = vec3(1.0);')
+    .replace(
+      '#include <map_fragment>',
+      /* glsl */ `#ifdef USE_MAP
+        atlasTexel = texture2D( map, vMapUv ).rgb;
+        float aLum = dot(atlasTexel, vec3(0.2126, 0.7152, 0.0722));
+        float aSat = max(max(atlasTexel.r, atlasTexel.g), atlasTexel.b) - min(min(atlasTexel.r, atlasTexel.g), atlasTexel.b);
+        atlasPaint = smoothstep(0.14, 0.32, aLum) * (1.0 - smoothstep(0.06, 0.16, aSat));
+        atlasRed = smoothstep(0.08, 0.22, atlasTexel.r - max(atlasTexel.g, atlasTexel.b));
+        diffuseColor.rgb = mix(atlasTexel, diffuse * clamp(aLum / 0.62, 0.0, 1.35), atlasPaint);
+      #endif`,
+    )
+    .replace(
+      '#include <roughnessmap_fragment>',
+      /* glsl */ `#include <roughnessmap_fragment>
+      #ifdef USE_MAP
+        float lowTrim = 1.0 - smoothstep(0.42, 0.55, vRvPos.y);
+        roughnessFactor = mix(mix(0.16, 0.5, lowTrim), roughnessFactor, atlasPaint);
+      #endif`,
+    )
+    .replace(
+      '#include <metalnessmap_fragment>',
+      /* glsl */ `#include <metalnessmap_fragment>
+      #ifdef USE_MAP
+        metalnessFactor = mix(0.0, metalnessFactor, atlasPaint);
+      #endif`,
+    )
+    .replace(
+      '#include <emissivemap_fragment>',
+      /* glsl */ `#include <emissivemap_fragment>
+      #ifdef USE_MAP
+        totalEmissiveRadiance = atlasTexel * atlasRed * emissive * 3.0;
+      #endif`,
+    );
+}
+
+function atlasWheels(shader: THREE.WebGLProgramParametersWithUniforms) {
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nfloat wheelMetal = 0.0;')
+    .replace(
+      '#include <map_fragment>',
+      /* glsl */ `#ifdef USE_MAP
+        vec3 wTexel = texture2D( map, vMapUv ).rgb;
+        diffuseColor.rgb = wTexel;
+        wheelMetal = smoothstep(0.03, 0.12, dot(wTexel, vec3(0.2126, 0.7152, 0.0722)));
+      #endif`,
+    )
+    .replace(
+      '#include <roughnessmap_fragment>',
+      /* glsl */ `#include <roughnessmap_fragment>
+      #ifdef USE_MAP
+        roughnessFactor = mix(0.86, 0.32, wheelMetal);
+      #endif`,
+    )
+    .replace(
+      '#include <metalnessmap_fragment>',
+      /* glsl */ `#include <metalnessmap_fragment>
+      #ifdef USE_MAP
+        metalnessFactor = mix(0.0, 0.8, wheelMetal);
+      #endif`,
+    )
+    .replace(
+      '#include <lights_physical_fragment>',
+      /* glsl */ `#include <lights_physical_fragment>
+      #if defined(USE_MAP) && defined(USE_CLEARCOAT)
+        material.clearcoat *= wheelMetal;
+      #endif`,
+    );
 }

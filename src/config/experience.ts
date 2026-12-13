@@ -115,11 +115,11 @@ export const LINKS = {
 /* ── World layout ──────────────────────────────────────────────────────────────────────── */
 export const CAR = {
   /** 2026 Roadster (scripts/build-roadster.mjs): ground at y = 0, nose +X in the world. */
-  wheelRadius: 0.44,
-  center: [0, 0.62, 0] as const,
-  length: 5.13,
+  wheelRadius: 0.36,
+  center: [0, 0.6, 0] as const,
+  length: 4.83,
   /** Roll / pitch pivot of the Kickflip: roughly the centre of mass (metres above the ground). */
-  pivotHeight: 0.62,
+  pivotHeight: 0.55,
 };
 
 /** Red slab: the horizontal band, the speed track and the vertical track are one object. */
@@ -343,7 +343,8 @@ export const GRAPHICS: Record<
 };
 
 export const ASSETS = {
-  // One 2026-design model everywhere (200 KB, Meshopt): no separate low-end variant is needed.
+  // One 2026-design model for every tier (155 k triangles, 2048 px WebP atlas, 2.9 MB): a 63 k-triangle
+  // variant was tried for the low tier, but its paint looked crumpled in the reflections.
   roadster: { desktop: 'models/roadster.glb', lite: 'models/roadster.glb' },
   lines: 'models/roadster-lines.bin',
   starship: 'models/starship.glb',

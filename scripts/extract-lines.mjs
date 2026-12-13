@@ -3,8 +3,10 @@
  * Generates `public/models/roadster-lines.bin` from the optimised Roadster GLB:
  *
  *  1. DRAWING — feature edges (crease angle > threshold + open borders) of the visible exterior parts,
- *     chained into polylines, simplified, ordered like an engineer would draw them (body contours,
- *     glass/roof, lights, wheels, mirrors, aero details) and timed for a progressive "pen" reveal.
+ *     plus the colour boundaries of the model's baked atlas (panel gaps, glasshouse, lamps, spokes:
+ *     edges between triangles whose texels are light / dark / red), chained into polylines,
+ *     simplified, ordered like an engineer would draw them (body contours, glass/roof, lights,
+ *     wheels, details) and timed for a progressive "pen" reveal.
  *  2. WIREFRAME — unique edges of a heavily simplified copy of the car (meshoptimizer), used for the
  *     transition from 2D drawing to 3D wireframe.
  *
@@ -17,6 +19,7 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 import { writeFile } from 'node:fs/promises';
+import sharp from 'sharp';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,6 +29,7 @@ const OUTPUT = join(ROOT, 'public/models/roadster-lines.bin');
 
 const CREASE_DEG = 32;
 const MIN_POLYLINE = 0.03; // metres
+const MIN_BOUNDARY = 0.07; // colour boundaries are noisier: keep only real design lines
 const DP_TOLERANCE = 0.0012; // Douglas–Peucker tolerance (m)
 const WIRE_TARGET_TRIS = 11000;
 
@@ -35,18 +39,29 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 const doc = await io.read(INPUT);
 const scene = doc.getRoot().listScenes()[0];
 
+/* Atlas lookup: 0 dark, 1 light, 2 red, 3 mid-tone (ignored for boundaries). */
+const atlasTex = doc.getRoot().listTextures()[0];
+const atlas = atlasTex ? await sharp(Buffer.from(atlasTex.getImage())).removeAlpha().raw().toBuffer({ resolveWithObject: true }) : null;
+function atlasClass(u, v) {
+  if (!atlas) return 3;
+  const { width, height } = atlas.info;
+  const x = Math.min(width - 1, Math.max(0, Math.floor(u * width)));
+  const y = Math.min(height - 1, Math.max(0, Math.floor(v * height)));
+  const i = (y * width + x) * 3;
+  const r = atlas.data[i] / 255, g = atlas.data[i + 1] / 255, b = atlas.data[i + 2] / 255;
+  if (r - Math.max(g, b) > 0.25) return 2;
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.5 ? 1 : lum < 0.2 ? 0 : 3;
+}
+
 /* ── Collect world-space triangles per drawable part ───────────────────────────────────── */
 
 /** Drawing group for a part: lower = drawn earlier. null = excluded. */
 function groupOf(meshName, matName) {
   const s = `${meshName} ${matName}`.toLowerCase();
   if (/interior|seats|licence plate light|undertray/.test(s)) return null;
-  if (/mirror/.test(s)) return 4; // mirrors & brightwork
-  if (/wheel_|rubber|forged alloy|brake/.test(s)) return 3; // wheels
-  if (/light ribbon|led blades|headlight/.test(s)) return 2; // lights
-  if (/glass|canopy|beltline/.test(s)) return 1; // glasshouse / roof
-  if (/body_sculpted|titanium/.test(s)) return 0; // body contours
-  return 5; // aero details: wing, diffuser, splitter, thrusters, carbon trims
+  if (/wheel_|wheels \(atlas\)/.test(s)) return 3; // wheels
+  return 0; // body: creases are contours; atlas boundaries are re-grouped per line (glass, lamps, details)
 }
 
 const parts = [];
@@ -78,7 +93,24 @@ scene.traverse((node) => {
       positions[i * 3 + 2] = w[2];
     }
     const indices = idxAcc ? Uint32Array.from(idxAcc.getArray()) : Uint32Array.from({ length: n }, (_, i) => i);
-    parts.push({ name: node.getName(), matName, group, positions, indices });
+    // UVs are quantized by Meshopt: read them denormalized, then apply the texture transform the
+    // quantization may have added (KHR_texture_transform on the base colour texture).
+    const uvAcc = prim.getAttribute('TEXCOORD_0');
+    let uvs = null;
+    if (uvAcc) {
+      uvs = new Float64Array(uvAcc.getCount() * 2);
+      const t = [0, 0];
+      const info = prim.getMaterial()?.getBaseColorTextureInfo();
+      const tr = info?.getExtension('KHR_texture_transform');
+      const off = tr?.getOffset() ?? [0, 0];
+      const sc = tr?.getScale() ?? [1, 1];
+      for (let i = 0; i < uvAcc.getCount(); i++) {
+        uvAcc.getElement(i, t);
+        uvs[i * 2] = t[0] * sc[0] + off[0];
+        uvs[i * 2 + 1] = t[1] * sc[1] + off[1];
+      }
+    }
+    parts.push({ name: node.getName(), matName, group, positions, indices, uvs });
   }
 });
 
@@ -108,7 +140,11 @@ function featureEdges(part) {
   const edgeMap = new Map(); // key "a_b" (a<b) -> { normals: [], count }
   const triCount = idx.length / 3;
   const normal = new Float64Array(3);
+  const uv = part.uvs;
   for (let t = 0; t < triCount; t++) {
+    const cls = uv
+      ? atlasClass((uv[idx[t * 3] * 2] + uv[idx[t * 3 + 1] * 2] + uv[idx[t * 3 + 2] * 2]) / 3, (uv[idx[t * 3] * 2 + 1] + uv[idx[t * 3 + 1] * 2 + 1] + uv[idx[t * 3 + 2] * 2 + 1]) / 3)
+      : 3;
     const a = remap[idx[t * 3]];
     const b = remap[idx[t * 3 + 1]];
     const c = remap[idx[t * 3 + 2]];
@@ -125,21 +161,30 @@ function featureEdges(part) {
     for (const [p, q] of [[a, b], [b, c], [c, a]]) {
       const key = p < q ? `${p}_${q}` : `${q}_${p}`;
       const e = edgeMap.get(key);
-      if (e) e.normals.push(nrm);
-      else edgeMap.set(key, { p: Math.min(p, q), q: Math.max(p, q), normals: [nrm] });
+      if (e) {
+        e.normals.push(nrm);
+        e.classes.push(cls);
+      } else edgeMap.set(key, { p: Math.min(p, q), q: Math.max(p, q), normals: [nrm], classes: [cls] });
     }
   }
   const segments = [];
+  const boundaries = { 1: [], 2: [], 5: [] };
   for (const e of edgeMap.values()) {
     let keep = false;
     if (e.normals.length === 1) keep = true; // open border
     else if (e.normals.length === 2) {
       const [n1, n2] = e.normals;
       keep = n1[0] * n2[0] + n1[1] * n2[1] + n1[2] * n2[2] <= thresholdDot;
+      const [c1, c2] = e.classes;
+      if (!keep && c1 !== c2 && c1 !== 3 && c2 !== 3) {
+        // Colour boundary of the atlas: lamps, glasshouse (above the waist) or details.
+        const y = (verts[e.p * 3 + 1] + verts[e.q * 3 + 1]) / 2;
+        boundaries[c1 === 2 || c2 === 2 ? 2 : y > 0.85 ? 1 : 5].push([e.p, e.q]);
+      }
     } else keep = true; // non-manifold junctions are visually meaningful
     if (keep) segments.push([e.p, e.q]);
   }
-  return { verts, segments };
+  return { verts, segments, boundaries };
 }
 
 /** Chains segments into polylines (walks through degree-2 vertices). */
@@ -219,16 +264,18 @@ function douglasPeucker(pts, tol) {
 }
 
 const drawLines = [];
-for (const part of parts) {
-  if (part.group === null) continue;
-  const { verts, segments } = featureEdges(part);
-  const lines = chain(verts, segments);
-  for (const pts of lines) {
+const addLines = (verts, segments, group, minLength) => {
+  for (const pts of chain(verts, segments)) {
     const simplified = douglasPeucker(pts, DP_TOLERANCE);
     const length = polylineLength(simplified);
-    if (length < MIN_POLYLINE) continue;
-    drawLines.push({ pts: simplified, length, group: part.group });
+    if (length >= minLength) drawLines.push({ pts: simplified, length, group });
   }
+};
+for (const part of parts) {
+  if (part.group === null) continue;
+  const { verts, segments, boundaries } = featureEdges(part);
+  addLines(verts, segments, part.group, MIN_POLYLINE);
+  for (const [g, segs] of Object.entries(boundaries)) addLines(verts, segs, part.group === 3 ? 3 : Number(g), MIN_BOUNDARY);
 }
 
 /* ── Timing: a few long sweeping curves first, then contours join, then details ────────── */

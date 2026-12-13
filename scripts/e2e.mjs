@@ -112,6 +112,57 @@ const settle = (page, frames = 8) =>
       const fwd = c.up.clone().set(1, 0, 0).applyQuaternion(c.quaternion);
       return { y: c.position.y, up: up.toArray(), fwd: fwd.toArray() };
     });
+  // Wheels: they must roll about their axle (the car's lateral axis), forwards, and steer in the curve.
+  const wheelRel = () =>
+    page.evaluate(() => {
+      const root = window.__scene.getObjectByName('roadster');
+      const rel = (name) => {
+        const w = window.__scene.getObjectByName(name);
+        const qr = root.getWorldQuaternion(root.quaternion.clone()).invert();
+        return qr.multiply(w.getWorldQuaternion(w.quaternion.clone())).toArray();
+      };
+      return { RL: rel('Wheel_RL'), FL: rel('Wheel_FL'), x: root.position.x, blurDiscs: root.getObjectsByProperty('name', 'Wheel_RL_blur').length };
+    });
+  const rotBetween = (a, b) => {
+    // Δ = b · a⁻¹ (car frame): returns its unit axis and signed angle.
+    const [ax, ay, az, aw] = [-a[0], -a[1], -a[2], a[3]];
+    const [bx, by, bz, bw] = b;
+    const x = bw * ax + bx * aw + by * az - bz * ay;
+    const y = bw * ay - bx * az + by * aw + bz * ax;
+    const z = bw * az + bx * ay - by * ax + bz * aw;
+    const w = bw * aw - bx * ax - by * ay - bz * az;
+    const s = Math.hypot(x, y, z) || 1;
+    return { axis: [x / s, y / s, z / s], angle: 2 * Math.atan2(s, w) };
+  };
+  await at(0.27);
+  const w1 = await wheelRel();
+  await at(0.2706);
+  const w2 = await wheelRel();
+  const roll = rotBetween(w1.RL, w2.RL);
+  // Rolling forward (+X) about the right-hand axle (+Z) is a negative rotation: axis ≈ −Z.
+  check('Wheels roll about their axle, forwards', w2.x > w1.x && roll.axis[2] < -0.99 && roll.angle > 0.01, `axis ${roll.axis.map((v) => v.toFixed(3)).join(', ')}, ${(roll.angle * 57.3).toFixed(1)}° for ${(w2.x - w1.x).toFixed(2)} m`);
+  check('Wheel motion-blur discs present', w2.blurDiscs === 1);
+  await at(0.536);
+  const wc = await wheelRel();
+  const steer = rotBetween(wc.RL, wc.FL);
+  check('Front wheels steer into the 90° curve (≈12°, to the left)', steer.axis[1] > 0.99 && Math.abs(steer.angle * 57.3 - 11.9) < 1.5, `axis ${steer.axis.map((v) => v.toFixed(3)).join(', ')}, ${(steer.angle * 57.3).toFixed(1)}°`);
+  const smoke = async (p) => {
+    await at(p);
+    return page.evaluate(() => {
+      const g = window.__scene.getObjectByName('thruster-smoke');
+      let puffs = 0;
+      g?.traverse((o) => {
+        if (o.geometry?.isInstancedBufferGeometry) puffs = o.geometry.instanceCount;
+      });
+      return { visible: !!g?.visible, puffs };
+    });
+  };
+  const liftoff = await smoke(0.405);
+  check('Kickflip: lift-off in a cloud of vapour from the thrusters', liftoff.visible && liftoff.puffs >= 40, `${liftoff.puffs} vapour puffs`);
+  await page.screenshot({ path: join(OUT, 'kickflip-liftoff.png') });
+  const touchdown = await smoke(0.4795);
+  check('Kickflip: touchdown in a cloud of vapour', touchdown.visible && touchdown.puffs >= 20, `${touchdown.puffs} vapour puffs`);
+  await page.screenshot({ path: join(OUT, 'kickflip-touchdown.png') });
   await at(0.43);
   const traffic = await page.evaluate(() => {
     const t = window.__scene.getObjectByName('traffic');

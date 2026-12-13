@@ -16,8 +16,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'assets-src');
 
 const GH = 'https://raw.githubusercontent.com';
-// 2026-design Roadster — original procedural model, MIT © 2026 Gisela Torres (pinned commit).
-const ROADSTER_2026 = `${GH}/0GiS0/tesla-roadster-demo/be3570fdab3e915eef21605034b851b629dda594`;
 const STARSHIP = `${GH}/abhi-kirk/ARES-Icarus/HEAD/sim/public/models/sn24`;
 const NASA = 'https://assets.science.nasa.gov/content/dam/science/esd/eo';
 
@@ -32,10 +30,10 @@ const sr71Textures = [
 
 /** [destination (relative to assets-src), url] */
 const FILES = [
-  // Tesla Roadster (2017 prototype design) — metarex.4d — CC-BY-4.0
-  // Roadster, 2026 design (scripts/build-roadster.mjs turns it into public/models/roadster.glb)
-  ['roadster-2026/roadster.glb', `${ROADSTER_2026}/public/models/roadster.glb`],
-  ['roadster-2026/LICENSE', `${ROADSTER_2026}/LICENSE`],
+  // Roadster, 2026 design: “Tesla Roadtser 2026” by asiphy007 (CC BY 4.0) cannot be fetched here —
+  // Sketchfab requires an account. Download the GLB from
+  // https://sketchfab.com/3d-models/tesla-roadtser-2026-7630c9fe842d4f5ea86fc1f122753b89
+  // to assets-src/roadster-sketchfab/tesla_roadtser_2026.glb, then `node scripts/build-assets.mjs roadster`.
 
   // NASA Earth Observatory — public domain
   ['textures/earth_day_5400.jpg', `${NASA}/images/bmng/bmng-topography-bathymetry/july/world.topo.bathy.200407.3x5400x2700.jpg`],

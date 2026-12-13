@@ -6,8 +6,9 @@ import { ASSETS, CAR, GRAPHICS, PAINTS, T } from '../../config/experience';
 import { progress, useExperience } from '../../store/experience';
 import { assetUrl, parseLineData, withKTX2 } from '../../utils/loaders';
 import { carRevealState } from '../../animations/choreography';
-import { carArcLength, carPose, type KickflipState } from '../../animations/film';
+import { carArcLength, carPose, newKickflipState, steerAngle, type KickflipState } from '../../animations/film';
 import { RoadsterThrusters } from './RoadsterThrusters';
+import { createWheelRigs, WheelSpinner } from './wheels';
 import { createDrawingMaterial, createWireMaterial } from '../../shaders/drawing';
 import { revealUniforms } from '../../shaders/reveal';
 import { createCarMaterials } from './materials';
@@ -24,12 +25,7 @@ export const OVERLAY_LAYER = (() => {
   l.set(1);
   return l;
 })();
-const WHEEL_RE = /^Wheel_(FL|FR|RL|RR)$/;
 
-interface Wheel {
-  node: THREE.Object3D;
-  base: THREE.Quaternion;
-}
 
 export function Roadster() {
   const gl = useThree((s) => s.gl);
@@ -45,12 +41,10 @@ export function Roadster() {
   /* ── One-time preparation of the loaded model ─────────────────────────────────────────── */
   const car = useMemo(() => {
     const materials = createCarMaterials(settings.anisotropy);
-    const wheels: Wheel[] = [];
     // Pure memo: React may evaluate it twice in development; a clone keeps meshes, wheels and
     // materials of one evaluation consistent (geometries are shared, so this costs no GPU memory).
     const scene = gltf.scene.clone(true);
     scene.traverse((obj) => {
-      if (WHEEL_RE.test(obj.name) && !/Brake/i.test(obj.name)) wheels.push({ node: obj, base: obj.quaternion.clone() });
       const mesh = obj as THREE.Mesh;
       if (!mesh.isMesh) return;
       const original = mesh.material as THREE.Material;
@@ -80,7 +74,9 @@ export function Roadster() {
       mesh.castShadow = false;
       if (/glass|interior|seats/.test(name)) mesh.visible = false;
     });
-    return { scene, materials, wheels, occluder };
+    // Wheel rigs after the occluder clone, so the occluder carries no blur discs.
+    const { rigs: wheels, discMaterial } = createWheelRigs(scene, { radius: CAR.wheelRadius * 0.75, color: '#a3a7ad' });
+    return { scene, materials, wheels, discMaterial, occluder };
   }, [gltf, settings.anisotropy]);
 
   const lines = useMemo(() => parseLineData(linesBuffer), [linesBuffer]);
@@ -98,13 +94,10 @@ export function Roadster() {
   }, [car]);
 
   const _inv = useMemo(() => new THREE.Matrix4(), []);
-  const _q = useMemo(() => new THREE.Quaternion(), []);
-  const axisZ = useMemo(() => new THREE.Vector3(0, 0, 1), []);
-  const kf = useMemo<KickflipState>(() => ({ lift: 0, roll: 0, pitch: 0, thrust: 0, compression: 0, active: false }), []);
-  const wheelAngle = useRef(0);
-  const lastS = useRef(0);
+  const kf = useMemo<KickflipState>(newKickflipState, []);
+  const spinner = useMemo(() => new WheelSpinner(), []);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const film = progress.current;
     const p = progress.story; // the reveal, lights and drawing are authored in story time
     const reduced = useExperience.getState().reducedMotion;
@@ -120,16 +113,11 @@ export function Roadster() {
     const inStory = p < 0.64 || isSpacePhase(film);
     root.current.visible = inStory;
 
-    /* Wheels — rotation derived from the distance actually travelled (no sliding). */
+    /* Wheels — they roll on the distance actually travelled (no sliding), about their real axle,
+       the front ones steer through the curve, and a motion-blur disc takes over at speed. */
     const s = carArcLength(film);
-    wheelAngle.current += (s - lastS.current) / CAR.wheelRadius;
-    lastS.current = s;
-    if (isSpacePhase(film)) wheelAngle.current += reduced ? 0 : 0.002;
-    for (const w of car.wheels) {
-      // Wheel axes are local Z in the 2026 model; rolling forward is a negative rotation.
-      _q.setFromAxisAngle(axisZ, -wheelAngle.current);
-      w.node.quaternion.copy(w.base).multiply(_q);
-    }
+    const idle = isSpacePhase(film) && !reduced ? 0.002 : 0;
+    spinner.update(car.wheels, car.discMaterial, s, CAR.wheelRadius, isSpacePhase(film) ? 0 : steerAngle(s), idle, delta);
 
     /* Materialisation. */
     const rv = carRevealState(p);
